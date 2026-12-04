@@ -4,15 +4,9 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import LibraryCard from "@/app/component/dashboard/templates/LibraryCard";
-import TemplateToast from "@/app/component/templates/TemplateToast";
 import { TemplatePreviewPanel } from "@/app/component/templates/TemplatePreviewPanel";
 import { weddingTemplates } from "@/app/data/wedding-templates";
-import {
-  acquireTemplate,
-  getWeddingForTemplate,
-  hasTemplate,
-  useStore,
-} from "@/app/lib/wedding-store";
+import { acquireTemplate, getWeddingForTemplate, useStore } from "@/app/lib/wedding-store";
 import type { TemplateDefinition, TemplateTier } from "@/app/types/wedding.types";
 
 type MainTab = "my" | "library";
@@ -27,20 +21,15 @@ export default function DashboardTemplatesPage() {
   const [tier, setTier] = useState<TierFilter>("All");
   const [selected, setSelected] = useState<TemplateDefinition | null>(null);
   const [open, setOpen] = useState(false);
-  const [toast, setToast] = useState("");
-  const [toastTone, setToastTone] = useState<"ok" | "error">("ok");
 
-  const notify = (message: string) => {
-    setToast(message);
-    setToastTone("ok");
-  };
-
+  // A template is "mine" once its wedding has been saved (as a draft or live), newest first
   const myTemplates = useMemo(
     () =>
-      state.userTemplates
-        .map((owned) => weddingTemplates.find((t) => t.id === owned.templateId))
+      [...state.weddings]
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .map((wedding) => weddingTemplates.find((t) => t.id === wedding.templateId))
         .filter((t): t is TemplateDefinition => !!t),
-    [state.userTemplates]
+    [state.weddings]
   );
 
   const library = useMemo(
@@ -53,31 +42,18 @@ export default function DashboardTemplatesPage() {
     setOpen(true);
   };
 
-  const owned = selected ? hasTemplate(state, selected.id) : false;
+  // Templates with a saved wedding are edited; the rest are started with "Get access"
+  const started = selected ? !!getWeddingForTemplate(state, selected.id) : false;
 
-  const handleAction = () => {
+  const openEditor = () => {
     if (!selected) return;
-    const template = selected;
     setOpen(false);
-
-    // Edit: free templates and anything already in My templates go straight to the studio
-    if (owned || template.tier === "Free") {
-      acquireTemplate(template.id);
-      router.push(`/dashboard/templates/${template.id}/edit`);
-      return;
-    }
-
-    // Get access: add the premium template to My templates and show it there
-    acquireTemplate(template.id);
-    setTab("my");
-    notify(`${template.name} was added to My templates`);
+    // Records access to the template; the wedding itself is created on the first save in the editor
+    acquireTemplate(selected.id);
+    router.push(`/dashboard/templates/${selected.id}/edit`);
   };
 
-  const action = selected
-    ? owned || selected.tier === "Free"
-      ? { label: "Edit template", onClick: handleAction }
-      : { label: "Get access", onClick: handleAction }
-    : { label: "Edit template" };
+  const action = { label: started ? "Edit template" : "Get access", onClick: openEditor };
 
   return (
     <div>
@@ -190,12 +166,6 @@ export default function DashboardTemplatesPage() {
           action={action}
         />
       )}
-
-      <TemplateToast
-        message={toast}
-        tone={toastTone}
-        onClose={() => setToast("")}
-      />
     </div>
   );
 }
