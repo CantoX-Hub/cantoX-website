@@ -16,7 +16,7 @@ import {
   saveWedding,
   useStore,
 } from "@/app/lib/wedding-store";
-import { sectionForError, timeAgo, validateWedding } from "@/app/lib/wedding-utils";
+import { emptyCore, sectionForError, timeAgo, validateWedding } from "@/app/lib/wedding-utils";
 import type {
   TemplateDefinition,
   ThemeOverrides,
@@ -54,23 +54,13 @@ function Studio({ template }: { template: TemplateDefinition }) {
     setToastTone(tone);
   };
 
-  // First visit creates the wedding record
+  // Start from the saved wedding, or blank fields. The wedding is only created on the first save.
   useEffect(() => {
-    if (!state.ready || wedding) return;
-    try {
-      ensureWedding(template.id);
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : "Could not open this template", "error");
+    if (state.ready && content === null) {
+      setContent(wedding?.content ?? { ...emptyCore() });
+      setOverrides(wedding?.customizations ?? null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.ready, wedding, template.id]);
-
-  useEffect(() => {
-    if (wedding && content === null) {
-      setContent(wedding.content);
-      setOverrides(wedding.customizations);
-    }
-  }, [wedding, content]);
+  }, [state.ready, wedding, content]);
 
   // Keep "Edited 3min ago" fresh
   useEffect(() => {
@@ -94,10 +84,10 @@ function Studio({ template }: { template: TemplateDefinition }) {
 
   const label = useMemo(() => {
     if (dirty) return "Unsaved changes";
-    return wedding ? `Edited ${timeAgo(wedding.updatedAt, now)}` : "";
+    return wedding ? `Edited ${timeAgo(wedding.updatedAt, now)}` : "Not saved yet";
   }, [dirty, wedding, now]);
 
-  if (!wedding || content === null) {
+  if (content === null) {
     return (
       <div className="fixed inset-y-0 right-0 left-0 z-40 flex items-center justify-center bg-white text-[14px] text-[#6B7280] lg:left-[var(--sidebar)]" aria-busy="true">
         Opening editor…
@@ -154,7 +144,9 @@ function Studio({ template }: { template: TemplateDefinition }) {
     }
 
     try {
-      const saved = saveWedding(wedding.id, { content, customizations: overrides, goLive });
+      // First save creates the wedding, which adds the template to My templates
+      const target = wedding ?? ensureWedding(template.id);
+      const saved = saveWedding(target.id, { content, customizations: overrides, goLive });
       setDirty(false);
       if (goLive) {
         setLiveUrl(`${window.location.origin}/wedding/${saved.slug}`);
