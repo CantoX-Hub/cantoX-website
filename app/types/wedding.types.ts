@@ -79,8 +79,10 @@ export interface ThemeValues {
   headingFont: FontKey;
   scriptFont: FontKey;
   bodyFont: FontKey;
-  /** Hero banner (data URL or path). null → template default */
+  /** Hero banner on desktop (data URL or path). null → template default */
   heroBanner: string | null;
+  /** Hero banner on phones. Unset → the desktop banner */
+  heroBannerMobile?: string | null;
 }
 
 /** What a wedding stores: only the keys the couple changed. null = template defaults. */
