@@ -93,13 +93,6 @@ export function isWakingError(error: unknown): boolean {
 
 /* ---------- Error helpers ---------- */
 
-/** The backend's error code ({ error: { code } }), e.g. "SLUG_TAKEN"; null when there is none */
-export function getErrorCode(error: unknown): string | null {
-  const data = (error as { data?: unknown } | null)?.data as { error?: { code?: unknown } } | null | undefined;
-  const code = data && typeof data === "object" ? data.error?.code : undefined;
-  return typeof code === "string" && code ? code : null;
-}
-
 export function hasStatus(error: unknown, status: number): boolean {
   return (
     !!error &&

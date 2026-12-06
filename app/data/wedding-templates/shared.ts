@@ -8,22 +8,22 @@ import type {
 
 /** Compulsory in every template; "Go live" is blocked until they are filled */
 export const CORE_FIELDS: ScalarField[] = [
-  { key: "partner1", label: "Groom", type: "text", required: true, placeholder: "Jamie" },
-  { key: "partner2", label: "Bride", type: "text", required: true, placeholder: "Joan" },
+  { key: "partner1", label: "Partner 1", type: "text", required: true, placeholder: "Joan" },
+  { key: "partner2", label: "Partner 2", type: "text", required: true, placeholder: "Jamie" },
   { key: "weddingDate", label: "Wedding date", type: "date", required: true },
   { key: "ceremonyTime", label: "Ceremony time", type: "time", required: true },
   {
     key: "venue",
-    label: "Venue & address",
+    label: "Venue",
     type: "text",
     required: true,
-    placeholder: "Premier Banqueting Suites, Victoria Island, Lagos",
+    placeholder: "Premier Banqueting Suites",
   },
 ];
 
 export const HASHTAG_FIELD: ScalarField = {
   key: "hashtag",
-  label: "Hashtag or tagline",
+  label: "Hashtag",
   type: "text",
   required: false,
   placeholder: "#jjstory27",
