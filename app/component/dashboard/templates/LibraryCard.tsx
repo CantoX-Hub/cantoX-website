@@ -31,11 +31,13 @@ export default function LibraryCard({
       className="group cursor-pointer rounded-lg border-2 border-[#E2E8F0] bg-white p-3 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_35px_rgba(0,0,0,0.07)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C99532]"
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#F4F1EC]">
+        {/* Admin-uploaded banners are remote URLs, shown as they are (the optimizer only knows local files) */}
         <Image
           src={template.thumbnail}
           alt=""
           fill
           quality={100}
+          unoptimized={template.thumbnail.startsWith("http")}
           className="object-cover transition-transform duration-500 group-hover:scale-[1.025]"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
         />
@@ -84,6 +86,20 @@ export default function LibraryCard({
             className="h-[18px] w-[18px] text-[#11151D] opacity-70 transition-opacity group-hover:opacity-100"
           />
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Placeholder while the Library loads */
+export function LibraryCardSkeleton() {
+  return (
+    <div aria-hidden="true" className="rounded-lg border-2 border-[#E2E8F0] bg-white p-3">
+      <div className="aspect-square w-full animate-pulse rounded-lg bg-[#F1F2F4]" />
+      <div className="space-y-2.5 py-3">
+        <div className="h-4 w-2/3 animate-pulse rounded bg-[#F1F2F4]" />
+        <div className="h-3 w-full animate-pulse rounded bg-[#F1F2F4]" />
+        <div className="h-3 w-1/3 animate-pulse rounded bg-[#F1F2F4]" />
       </div>
     </div>
   );

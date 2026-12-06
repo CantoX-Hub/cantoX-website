@@ -13,7 +13,7 @@ import type {
   ThemeValues,
   WeddingContent,
 } from "@/app/types/wedding.types";
-import { FillImage, headingFont, scriptFont } from "./ThemeScope";
+import { FillImage, HeroImage, headingFont, scriptFont } from "./ThemeScope";
 
 /** Optional blocks (hosts, hashtag, RSVP, gifts, photos, logo) render only when filled in */
 
@@ -108,7 +108,8 @@ export default function InviteLayout({
   const contacts = (content.contacts ?? []).filter((c) => filled(c.name) || filled(c.phone));
   const gifts = (content.gifts ?? []).filter((g) => filled(g.label) || filled(g.value));
   const photos = (content.gallery?.loveStory ?? []).filter(Boolean);
-  const hasHosts = filled(content.hostsA) || filled(content.hostsB);
+  // The hosts are the groom's and bride's families
+  const hosts = [content.partner1, content.partner2].filter(filled);
   const gallerySpec = hasSection(template, "gallery");
 
   const scrollToDetails = () =>
@@ -121,11 +122,11 @@ export default function InviteLayout({
         className="relative flex min-h-[100svh] flex-col overflow-hidden"
         style={{ background: "var(--c-hero-tint)", color: "var(--c-hero-text)" }}
       >
-        {theme.heroBanner && (
+        {(theme.heroBanner || theme.heroBannerMobile) && (
           <>
             <div className="absolute inset-x-0 top-0 h-[55%] md:left-1/2 md:h-[640px] md:w-[900px] md:-translate-x-1/2 md:[mask-image:linear-gradient(to_right,transparent,black_20%,black_80%,transparent)]">
               <div className="relative h-full w-full md:[mask-image:linear-gradient(to_bottom,black_78%,transparent)]">
-                <FillImage src={theme.heroBanner} priority className="object-cover object-top" />
+                <HeroImage theme={theme} className="object-cover object-top" />
               </div>
             </div>
             <div
@@ -159,7 +160,7 @@ export default function InviteLayout({
               className="mt-1 text-[36px] font-light leading-[1.1] md:text-[52px]"
               style={{ fontFamily: "var(--f-body)" }}
             >
-              {filled(content.tagline) ? content.tagline : "We are doing forever together."}
+              {filled(content.hashtag) ? content.hashtag : "We are doing forever together."}
             </p>
             <p
               className="mt-6 text-[14px] font-light md:text-[16px]"
@@ -189,32 +190,26 @@ export default function InviteLayout({
         id="details"
         className="mx-auto flex w-full max-w-[640px] scroll-mt-4 flex-col items-center px-6 pb-8 pt-16 text-center md:pt-24"
       >
-        {hasHosts ? (
+        {hosts.length > 0 ? (
           <>
             <p style={scriptFont} className="text-[16px] md:text-[20px]">
               The families of
             </p>
-            {filled(content.hostsA) && (
-              <p
-                style={headingFont}
-                className="mt-3 whitespace-pre-line text-[13px] font-bold uppercase leading-[1.5] md:text-[16px]"
-              >
-                {content.hostsA}
-              </p>
-            )}
-            {filled(content.hostsA) && filled(content.hostsB) && (
-              <p style={scriptFont} className="my-2 text-[16px] md:text-[20px]">
-                &amp;
-              </p>
-            )}
-            {filled(content.hostsB) && (
-              <p
-                style={headingFont}
-                className="whitespace-pre-line text-[13px] font-bold uppercase leading-[1.5] md:text-[16px]"
-              >
-                {content.hostsB}
-              </p>
-            )}
+            {hosts.map((name, i) => (
+              <div key={i}>
+                {i > 0 && (
+                  <p style={scriptFont} className="my-2 text-[16px] md:text-[20px]">
+                    &amp;
+                  </p>
+                )}
+                <p
+                  style={headingFont}
+                  className={`${i === 0 ? "mt-3 " : ""}whitespace-pre-line text-[13px] font-bold uppercase leading-[1.5] md:text-[16px]`}
+                >
+                  {name}
+                </p>
+              </div>
+            ))}
             <p style={scriptFont} className="mt-5 text-[16px] md:text-[20px]">
               cordially invites you to the
             </p>
@@ -238,15 +233,6 @@ export default function InviteLayout({
           className="my-14 text-[100px] md:my-20 md:text-[150px]"
           color="var(--c-primary)"
         />
-
-        {filled(content.hashtag) && (
-          <p
-            style={headingFont}
-            className="-mt-6 mb-8 text-[15px] tracking-wide md:text-[20px]"
-          >
-            {content.hashtag}
-          </p>
-        )}
 
         <p style={scriptFont} className="text-[16px] md:text-[24px]">
           Date

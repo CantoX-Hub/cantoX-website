@@ -2,7 +2,8 @@
 
 import { useId, useRef, useState } from "react";
 import { ChevronDown, Plus, X } from "lucide-react";
-import { fileToDataUrl } from "@/app/lib/wedding-utils";
+import { getErrorMessage } from "@/app/services/baseQuery";
+import { uploadWithProgress } from "@/app/services/upload";
 
 export const inputClass =
   "w-full rounded-[4px] border bg-[#F8F9FB] px-3 text-[13px] text-[#11151D] outline-none transition-colors placeholder:text-[#A7ACB4] focus:border-[#C99532] focus:bg-white";
@@ -130,7 +131,7 @@ export function Accordion({
   );
 }
 
-/** One image slot: click to choose, X to clear. Stores a downsized data URL. */
+/** One image slot: click to choose, X to clear. Uploads the image (POST /upload) and stores its URL. */
 export function ImageSlot({
   value,
   onChange,
@@ -138,6 +139,7 @@ export function ImageSlot({
   accept = "image/*",
   size = "square",
   placeholder,
+  folder = "weddings",
 }: {
   value: string | undefined | null;
   onChange: (value: string | null) => void;
@@ -146,19 +148,31 @@ export function ImageSlot({
   size?: "square" | "wide";
   /** Shown faintly when the slot is empty (the template's sample) */
   placeholder?: string;
+  /** Upload folder on the image host */
+  folder?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Please choose an image file");
+      return;
+    }
     setError(null);
+    setProgress(0);
     setBusy(true);
     try {
-      onChange(await fileToDataUrl(file));
+      const { url } = await uploadWithProgress(file, {
+        folder,
+        onProgress: (loaded, total) => setProgress(Math.round((loaded / total) * 100)),
+      }).promise;
+      onChange(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not use that image");
+      setError(getErrorMessage(e, "Could not upload that image. Please try again."));
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -189,7 +203,11 @@ export function ImageSlot({
           aria-label={shown ? `Replace ${label}` : `Upload ${label}`}
           className="absolute inset-0 flex items-center justify-center text-[#6B7280] hover:bg-black/5 disabled:cursor-wait"
         >
-          {shown ? (
+          {busy ? (
+            <span className="text-[12px] font-medium" aria-live="polite">
+              Uploading {progress}%
+            </span>
+          ) : shown ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={shown} alt="" className="h-full w-full object-cover" />
           ) : placeholder ? (

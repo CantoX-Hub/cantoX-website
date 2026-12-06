@@ -54,6 +54,20 @@ export function FillImage({
   );
 }
 
+/** The hero banner: the mobile banner on small screens, the desktop banner from md up */
+export function HeroImage({ theme, className = "" }: { theme: ThemeValues; className?: string }) {
+  const desktop = theme.heroBanner || theme.heroBannerMobile;
+  const mobile = theme.heroBannerMobile || theme.heroBanner;
+  if (!desktop || !mobile) return null;
+  if (desktop === mobile) return <FillImage src={desktop} priority className={className} />;
+  return (
+    <>
+      <FillImage src={mobile} priority className={`md:hidden ${className}`} />
+      <FillImage src={desktop} priority className={`hidden md:block ${className}`} />
+    </>
+  );
+}
+
 export const scriptFont = { fontFamily: "var(--f-script)" } as const;
 export const headingFont = { fontFamily: "var(--f-heading)" } as const;
 export const bodyFont = { fontFamily: "var(--f-body)" } as const;

@@ -49,16 +49,6 @@ export const burgundyNavy: TemplateDefinition = {
       loveStory: 3,
       lens: 12,
     },
-    {
-      kind: "addons",
-      id: "addons",
-      label: "Add-on",
-      options: [
-        { key: "uber", label: "Uber" },
-        { key: "bolt", label: "Bolt" },
-        { key: "indrive", label: "Indrive" },
-      ],
-    },
   ],
   customizationSchema: {
     colors: [
