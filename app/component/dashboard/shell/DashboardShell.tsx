@@ -24,7 +24,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const fullBleed = FULL_BLEED.some((re) => re.test(pathname));
 
-  // Only a confirmed "guest" is sent away. "unknown" is allowed through
+  // Only a confirmed "guest" is sent away. 
   // because there is no GET /auth/me to confirm a session on page load.
   useEffect(() => {
     leaving.current = false;
