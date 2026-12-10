@@ -53,7 +53,7 @@ export function TextInput({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "date" | "time";
+  type?: "text" | "date" | "time" | "url";
   placeholder?: string;
   required?: boolean;
   error?: string;

@@ -1,7 +1,15 @@
 // A TemplateDefinition is the blank frame, a Wedding is the couple's data inside it
 
 export type TemplateTier = "Free" | "Premium";
-export type TemplateLayout = "invite" | "website";
+export type TemplateLayout =
+  | "invite"
+  | "website"
+  | "curtain"
+  | "modern"
+  | "garden"
+  | "ceremony"
+  | "marquee"
+  | "noir";
 
 /** Compulsory in every template */
 export interface CoreContent {
@@ -29,9 +37,32 @@ export interface GiftEntry {
   logo?: string;
 }
 
+/** One row of a repeatable list: an event, a question, a wishlist item… */
+export type ListItem = Record<string, string>;
+
+export type ListKey =
+  | "events"
+  | "questions"
+  | "palette"
+  | "dressNotes"
+  | "wishlist"
+  | "party"
+  | "highlights";
+
 /** Only present when the template's schema enables them */
 export interface OptionalContent {
   venueAddress?: string;
+  city?: string;
+  colourScheme?: string;
+  securityAccess?: string;
+  attendancePolicy?: string;
+  rsvpLink?: string;
+  stayNote?: string;
+  hotelsLink?: string;
+  rentalsLink?: string;
+  registryNote?: string;
+  registryLink?: string;
+  lists?: Partial<Record<ListKey, ListItem[]>>;
   hashtag?: string;
   tagline?: string;
   hostsA?: string;
@@ -57,7 +88,15 @@ export type FontKey =
   | "inter"
   | "dmSans"
   | "lato"
-  | "leagueSpartan";
+  | "leagueSpartan"
+  | "meaCulpa"
+  | "manrope"
+  | "ebGaramond"
+  | "montserrat"
+  | "arizonia"
+  | "birthstone"
+  | "namdhinggo"
+  | "cormorantUpright";
 
 export type ThemeColorKey =
   | "primary"
@@ -112,14 +151,32 @@ export type ScalarFieldKey =
   | "hashtag"
   | "tagline"
   | "hostsA"
-  | "hostsB";
+  | "hostsB"
+  | "city"
+  | "colourScheme"
+  | "securityAccess"
+  | "attendancePolicy"
+  | "rsvpLink"
+  | "stayNote"
+  | "hotelsLink"
+  | "rentalsLink"
+  | "registryNote"
+  | "registryLink";
 
 export interface ScalarField {
   key: ScalarFieldKey;
   label: string;
-  type: "text" | "textarea" | "date" | "time";
+  type: "text" | "textarea" | "date" | "time" | "url";
   required: boolean;
   placeholder?: string;
+}
+
+export interface ListField {
+  key: string;
+  label: string;
+  type: "text" | "textarea" | "date" | "time" | "url" | "color" | "image";
+  /** Compulsory once any other field of the same row is filled */
+  required?: boolean;
 }
 
 export type SectionSpec =
@@ -140,6 +197,20 @@ export type SectionSpec =
       heroBanner: boolean;
       loveStory: number;
       lens: number;
+      /** Editor headings, when the template uses the slots for something else */
+      heroLabel?: string;
+      loveStoryLabel?: string;
+      lensLabel?: string;
+    }
+  | {
+      kind: "list";
+      id: string;
+      label: string;
+      listKey: ListKey;
+      max: number;
+      /** "Event", "Question"… */
+      itemName: string;
+      fields: ListField[];
     }
   | {
       kind: "addons";
@@ -157,6 +228,10 @@ export interface TemplateDefinition {
   rating: number;
   /** null: no design has been built for this template yet */
   layout: TemplateLayout | null;
+  /** Invitation cover: the photo fades in at the top (default) or fills the whole screen */
+  heroFit?: "top-fade" | "cover";
+  /** Invitation cover button. Default "Scroll down" */
+  ctaLabel?: string;
   thumbnail: string;
   desktopBanner: string;
   mobileBanner: string;

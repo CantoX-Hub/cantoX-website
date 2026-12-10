@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { BURGUNDY_MAP_IMAGE } from "@/app/data/wedding-templates";
 import { useMediaQuery } from "@/app/lib/use-media-query";
@@ -16,31 +16,13 @@ import type {
   ThemeValues,
   WeddingContent,
 } from "@/app/types/wedding.types";
+import { useCountdown } from "./blocks";
 import { FillImage, headingFont } from "./ThemeScope";
 
 /** Sections (story, gallery, contacts, ride links) render only when filled in */
 
 const filled = (value?: string) => !!value && value.trim() !== "";
 const pad = (n: number) => String(n).padStart(2, "0");
-
-function useCountdown(target: Date | null) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  if (!target || now === null) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-  const diff = Math.max(0, target.getTime() - now);
-  const total = Math.floor(diff / 1000);
-  return {
-    days: Math.floor(total / 86400),
-    hours: Math.floor((total % 86400) / 3600),
-    minutes: Math.floor((total % 3600) / 60),
-    seconds: total % 60,
-  };
-}
 
 const jump = (id: string) =>
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });

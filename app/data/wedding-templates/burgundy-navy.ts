@@ -21,7 +21,7 @@ export const burgundyNavy: TemplateDefinition = {
   tier: "Premium",
   rating: 3,
   layout: "website",
-  thumbnail: "/template6.png",
+  thumbnail: "/templates/burgundy-navy/thumb.jpg",
   desktopBanner: `${B}/hero.jpg`,
   mobileBanner: `${B}/hero.jpg`,
   features: [],

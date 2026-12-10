@@ -47,10 +47,13 @@ function Names({
   content,
   className = "",
   color,
+  tight = false,
 }: {
   content: WeddingContent;
   className?: string;
   color?: string;
+  /** Pulls the two names together with the ampersand tucked between them */
+  tight?: boolean;
 }) {
   return (
     <h1
@@ -59,7 +62,10 @@ function Names({
       className={`flex flex-col items-center leading-none ${className}`}
     >
       <span aria-hidden="true">{content.partner1}</span>
-      <span aria-hidden="true" className="text-[0.32em] leading-none">
+      <span
+        aria-hidden="true"
+        className={`leading-none ${tight ? "-mb-[0.9em] -mt-[0.32em] text-[0.45em]" : "text-[0.32em]"}`}
+      >
         &amp;
       </span>
       <span aria-hidden="true">{content.partner2}</span>
@@ -96,6 +102,39 @@ function Photo({ src, index }: { src: string; index: number }) {
   );
 }
 
+/**
+ * Wide screens crop the corners off a portrait cover, so redraw them there at their
+ * own size (sharper too), faded into the stretched background.
+ */
+function CoverCorners({ src }: { src: string }) {
+  const height = "min(100svh, 1019px)";
+  return (
+    <>
+      {(["left top", "right bottom"] as const).map((corner) => {
+        const mask = `radial-gradient(farthest-side at ${corner === "left top" ? "0 0" : "100% 100%"}, black 62%, transparent 100%)`;
+        return (
+          <div
+            key={corner}
+            aria-hidden="true"
+            className={`absolute hidden [@media(min-aspect-ratio:4/3)]:block ${
+              corner === "left top" ? "left-0 top-0" : "bottom-0 right-0"
+            }`}
+            style={{
+              width: `calc(${height} * 0.42)`,
+              height: `calc(${height} * 0.42)`,
+              backgroundImage: `url(${src})`,
+              backgroundSize: `auto ${height}`,
+              backgroundPosition: corner,
+              maskImage: mask,
+              WebkitMaskImage: mask,
+            }}
+          />
+        );
+      })}
+    </>
+  );
+}
+
 export default function InviteLayout({
   template,
   content,
@@ -110,18 +149,28 @@ export default function InviteLayout({
   const photos = (content.gallery?.loveStory ?? []).filter(Boolean);
   const hasHosts = filled(content.hostsA) || filled(content.hostsB);
   const gallerySpec = hasSection(template, "gallery");
+  const cover = template.heroFit === "cover";
 
   const scrollToDetails = () =>
     document.getElementById("details")?.scrollIntoView({ behavior: "smooth" });
 
   return (
-    <main style={{ background: "var(--c-bg)", color: "var(--c-text)" }}>
+    <main style={{ background: "var(--c-bg)", color: "var(--c-text)" }} className="overflow-x-clip">
       {/* Hero */}
       <section
         className="relative flex min-h-[100svh] flex-col overflow-hidden"
         style={{ background: "var(--c-hero-tint)", color: "var(--c-hero-text)" }}
       >
-        {theme.heroBanner && (
+        {theme.heroBanner && cover && (
+          <>
+            <FillImage src={theme.heroBanner} priority className="object-cover" />
+            {/* Only the template's own artwork has corner details, not an uploaded photo */}
+            {theme.heroBanner === template.customizationSchema.defaults.heroBanner && (
+              <CoverCorners src={theme.heroBanner} />
+            )}
+          </>
+        )}
+        {theme.heroBanner && !cover && (
           <>
             <div className="absolute inset-x-0 top-0 h-[55%] md:left-1/2 md:h-[640px] md:w-[900px] md:-translate-x-1/2 md:[mask-image:linear-gradient(to_right,transparent,black_20%,black_80%,transparent)]">
               <div className="relative h-full w-full md:[mask-image:linear-gradient(to_bottom,black_78%,transparent)]">
@@ -145,24 +194,42 @@ export default function InviteLayout({
           </div>
         )}
 
-        <div className="relative mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-end px-6 pb-10 pt-24 md:max-w-[1100px] md:items-center md:px-10 md:pb-16">
+        <div
+          className={`relative mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-end pt-24 md:max-w-[1100px] md:items-center md:px-10 ${
+            cover ? "px-[45px] pb-[86px] md:pb-[5.5svh] md:pt-10" : "px-6 pb-10 md:pb-16"
+          }`}
+        >
           <Names
             content={content}
-            className="mb-14 self-center text-[100px] md:mb-20 md:text-[168px]"
+            tight={cover}
+            className={`self-center text-[100px] ${
+              cover
+                ? "mb-[90px] drop-shadow-[0_4px_5px_rgba(0,0,0,0.25)] md:mb-[min(96px,10.2svh)] md:text-[min(184px,19.6svh)]"
+                : "mb-14 md:mb-20 md:text-[168px]"
+            }`}
           />
 
-          <div className="w-full md:max-w-[640px] md:text-center">
-            <p className="text-[20px] font-medium italic md:text-[26px]" style={{ fontFamily: "var(--f-body)" }}>
+          <div className={`w-full md:text-center ${cover ? "md:max-w-[940px]" : "md:max-w-[640px]"}`}>
+            <p
+              className={`font-medium italic ${
+                cover ? "text-[24px] leading-[29px] md:text-[min(33px,3.5svh)] md:leading-[1.25]" : "text-[20px] md:text-[26px]"
+              }`}
+              style={{ fontFamily: "var(--f-body)" }}
+            >
               Hello, 🎉😍
             </p>
             <p
-              className="mt-1 text-[36px] font-light leading-[1.1] md:text-[52px]"
+              className={`text-[36px] font-light ${
+                cover ? "leading-[44px] md:text-[min(50px,5.3svh)] md:leading-[1.25]" : "mt-1 leading-[1.2] md:text-[52px]"
+              }`}
               style={{ fontFamily: "var(--f-body)" }}
             >
               {filled(content.tagline) ? content.tagline : "We are doing forever together."}
             </p>
             <p
-              className="mt-6 text-[14px] font-light md:text-[16px]"
+              className={`text-[14px] font-light ${
+                cover ? "mt-8 leading-[17px] md:mt-[min(45px,4.8svh)] md:text-[min(20px,2.1svh)] md:leading-[1.25]" : "mt-6 md:text-[16px]"
+              }`}
               style={{ fontFamily: "var(--f-body)" }}
             >
               If you are seeing this, you have been invited
@@ -171,14 +238,18 @@ export default function InviteLayout({
             <button
               type="button"
               onClick={scrollToDetails}
-              className="mt-6 flex h-[54px] w-full items-center justify-center rounded-full border text-[13px] font-semibold backdrop-blur-md transition-opacity hover:opacity-80 md:mx-auto md:max-w-[320px]"
+              className={`flex w-full items-center justify-center rounded-full border backdrop-blur-md transition-opacity hover:opacity-80 md:mx-auto ${
+                cover
+                  ? "mt-8 h-[51px] text-[12px] font-black md:mt-[min(45px,4.8svh)] md:h-[min(72px,7.6svh)] md:max-w-[380px] md:text-[min(17px,1.8svh)]"
+                  : "mt-6 h-[54px] text-[13px] font-semibold md:max-w-[320px]"
+              }`}
               style={{
-                borderColor: "color-mix(in srgb, var(--c-hero-text) 15%, transparent)",
+                borderColor: `color-mix(in srgb, var(--c-hero-text) ${cover ? 30 : 15}%, transparent)`,
                 background: "color-mix(in srgb, var(--c-hero-text) 12%, transparent)",
                 fontFamily: "var(--f-body)",
               }}
             >
-              Scroll down
+              {template.ctaLabel ?? "Scroll down"}
             </button>
           </div>
         </div>

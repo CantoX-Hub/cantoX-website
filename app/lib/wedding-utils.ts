@@ -58,6 +58,19 @@ export function themeStyle(theme: ThemeValues): CSSProperties {
 
 const filled = (value: string | undefined) => !!value && value.trim() !== "";
 
+const EXTRA_SCALARS = [
+  "city",
+  "colourScheme",
+  "securityAccess",
+  "attendancePolicy",
+  "rsvpLink",
+  "stayNote",
+  "hotelsLink",
+  "rentalsLink",
+  "registryNote",
+  "registryLink",
+] as const;
+
 /** placeholders: fill empty fields from the template's mock data (previews, studio). Off on the public site. */
 export function resolveContent(
   template: TemplateDefinition,
@@ -82,6 +95,19 @@ export function resolveContent(
     hostsB: pick(src.hostsB, mock.hostsB),
     logo: src.logo || undefined,
   };
+  for (const key of EXTRA_SCALARS) out[key] = pick(src[key], mock[key]);
+
+  for (const section of template.sections) {
+    if (section.kind !== "list") continue;
+    const own = (src.lists?.[section.listKey] ?? []).filter((item) =>
+      section.fields.some((f) => filled(item[f.key]))
+    );
+    // As soon as the couple adds one row, theirs replace the whole sample list
+    out.lists = {
+      ...out.lists,
+      [section.listKey]: own.length ? own : placeholders ? mock.lists?.[section.listKey] ?? [] : [],
+    };
+  }
 
   const story = hasSection(template, "story");
   if (story) {
@@ -134,6 +160,9 @@ export function resolveContent(
 }
 
 const PHONE_PATTERN = /^[+()\d\s-]{7,20}$/;
+/** Only web links: anything else (javascript:, data:) is never rendered as a link */
+export const URL_PATTERN = /^https?:\/\/[^\s]+\.[^\s]+$/i;
+const URL_MESSAGE = "Enter a link starting with https://";
 
 export function validateWedding(
   template: TemplateDefinition,
@@ -152,10 +181,26 @@ export function validateWedding(
   for (const section of template.sections) {
     if (section.kind === "fields") {
       for (const field of section.fields) {
-        if (field.required && !filled(content[field.key] as string | undefined)) {
+        const value = content[field.key] as string | undefined;
+        if (field.required && !filled(value)) {
           errors[field.key] = `${field.label} is required`;
+        } else if (field.type === "url" && filled(value) && !URL_PATTERN.test(value!.trim())) {
+          errors[field.key] = URL_MESSAGE;
         }
       }
+    }
+    if (section.kind === "list") {
+      content.lists?.[section.listKey]?.forEach((item, i) => {
+        if (!section.fields.some((f) => filled(item[f.key]))) return;
+        for (const field of section.fields) {
+          const path = `lists.${section.listKey}.${i}.${field.key}`;
+          if (field.required && !filled(item[field.key])) {
+            errors[path] = `Add ${field.label.toLowerCase()}`;
+          } else if (field.type === "url" && filled(item[field.key]) && !URL_PATTERN.test(item[field.key].trim())) {
+            errors[path] = URL_MESSAGE;
+          }
+        }
+      });
     }
     if (section.kind === "contacts" && section.required) {
       const complete = (content.contacts ?? []).some((c) => filled(c.name) && filled(c.phone));
@@ -190,8 +235,12 @@ export function validateWedding(
 
 /** Which section id owns an error path, so the studio can open it */
 export function sectionForError(template: TemplateDefinition, path: string): string | null {
-  const [head] = path.split(".");
+  const [head, listKey] = path.split(".");
   for (const section of template.sections) {
+    if (section.kind === "list") {
+      if (head === "lists" && section.listKey === listKey) return section.id;
+      continue;
+    }
     if (section.kind === "fields" && section.fields.some((f) => f.key === head)) return section.id;
     if (section.kind === head) return section.id;
   }

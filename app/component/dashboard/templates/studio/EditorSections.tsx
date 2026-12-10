@@ -6,6 +6,7 @@ import { resolveTheme } from "@/app/lib/wedding-utils";
 import type {
   ColorControl,
   FontControl,
+  ListItem,
   SectionSpec,
   TemplateDefinition,
   ThemeOverrides,
@@ -190,6 +191,104 @@ function StylingSection({
   );
 }
 
+function ListSection({
+  spec,
+  content,
+  mock,
+  errors,
+  onContent,
+}: {
+  spec: Extract<SectionSpec, { kind: "list" }>;
+  content: Partial<WeddingContent>;
+  mock: WeddingContent;
+  errors: ValidationErrors;
+  onContent: EditorSectionsProps["onContent"];
+}) {
+  const items = content.lists?.[spec.listKey] ?? [];
+  const rows = items.length ? items : [{} as ListItem];
+  const save = (next: ListItem[]) => onContent({ lists: { ...content.lists, [spec.listKey]: next } });
+
+  return (
+    <>
+      {rows.map((item, i) => {
+        const update = (key: string, value: string) =>
+          save(rows.map((row, index) => (index === i ? { ...row, [key]: value } : row)));
+        return (
+          <div key={i} className="flex flex-col gap-3 border-b border-[#EEF0F3] pb-4 last:border-0 last:pb-0">
+            <div className="flex items-center justify-between">
+              <SubHeading>
+                {spec.itemName} {i + 1}
+              </SubHeading>
+              {items.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => save(rows.filter((_, index) => index !== i))}
+                  className="text-[12px] text-[#6B7280] underline-offset-2 hover:text-[#E5484D] hover:underline"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            {spec.fields.map((field) => {
+              const error = errors[`lists.${spec.listKey}.${i}.${field.key}`];
+              const value = item[field.key] ?? "";
+              const sample = mock.lists?.[spec.listKey]?.[i]?.[field.key];
+              if (field.type === "image") {
+                return (
+                  <Field key={field.key} label={field.label} error={error}>
+                    <ImageSlot
+                      size="wide"
+                      label={`${spec.itemName} ${i + 1} ${field.label.toLowerCase()}`}
+                      value={value}
+                      placeholder={sample}
+                      onChange={(next) => update(field.key, next ?? "")}
+                    />
+                  </Field>
+                );
+              }
+              if (field.type === "color") {
+                return (
+                  <Field key={field.key} label={field.label} error={error}>
+                    <input
+                      type="color"
+                      value={/^#[0-9a-f]{6}$/i.test(value) ? value : sample ?? "#000000"}
+                      onChange={(e) => update(field.key, e.target.value)}
+                      aria-label={`${spec.itemName} ${i + 1} ${field.label.toLowerCase()}`}
+                      className="h-10 w-16 cursor-pointer rounded-[4px] border border-[#E5E7EB] bg-white p-1"
+                    />
+                  </Field>
+                );
+              }
+              return (
+                <TextInput
+                  key={field.key}
+                  label={field.label}
+                  type={field.type === "textarea" ? "text" : field.type}
+                  multiline={field.type === "textarea"}
+                  placeholder={sample}
+                  value={value}
+                  error={error}
+                  onChange={(next) => update(field.key, next)}
+                />
+              );
+            })}
+          </div>
+        );
+      })}
+      {rows.length < spec.max && (
+        <button
+          type="button"
+          onClick={() => save([...rows, {}])}
+          className="flex items-center gap-1.5 self-start text-[13px] font-medium text-[#C99532] hover:underline"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Add {spec.itemName.toLowerCase()}
+        </button>
+      )}
+    </>
+  );
+}
+
 function setAt<T>(list: T[] | undefined, index: number, length: number, empty: T, value: T): T[] {
   const next = Array.from({ length }, (_, i) => list?.[i] ?? empty);
   next[index] = value;
@@ -336,12 +435,19 @@ export default function EditorSections({
             });
             break;
 
+          case "list":
+            hasError = pathHasError(errors, `lists.${spec.listKey}`);
+            body = (
+              <ListSection spec={spec} content={content} mock={mock} errors={errors} onContent={onContent} />
+            );
+            break;
+
           case "gallery":
             body = (
               <>
                 {spec.heroBanner && template.customizationSchema.heroBanner && (
                   <div>
-                    <SubHeading>Hero image</SubHeading>
+                    <SubHeading>{spec.heroLabel ?? "Hero image"}</SubHeading>
                     <div className="mt-2">
                       <ImageSlot
                         size="wide"
@@ -355,7 +461,7 @@ export default function EditorSections({
                 )}
                 {spec.loveStory > 0 && (
                   <div>
-                    <SubHeading>Our love story</SubHeading>
+                    <SubHeading>{spec.loveStoryLabel ?? "Our love story"}</SubHeading>
                     <div className="mt-2 grid grid-cols-3 gap-2">
                       {Array.from({ length: spec.loveStory }, (_, i) => (
                         <ImageSlot
@@ -377,7 +483,7 @@ export default function EditorSections({
                 )}
                 {spec.lens > 0 && (
                   <div>
-                    <SubHeading>Through our lens</SubHeading>
+                    <SubHeading>{spec.lensLabel ?? "Through our lens"}</SubHeading>
                     <div className="mt-2 grid grid-cols-3 gap-2">
                       {Array.from({ length: spec.lens }, (_, i) => (
                         <ImageSlot

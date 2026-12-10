@@ -19,7 +19,7 @@ export const goldBlack: TemplateDefinition = {
   tier: "Premium",
   rating: 5,
   layout: "invite",
-  thumbnail: "/template1.png",
+  thumbnail: "/templates/itunu-stephen/thumb.jpg",
   desktopBanner: "/templates/itunu-stephen/hero.jpg",
   mobileBanner: "/templates/itunu-stephen/hero.jpg",
   features: [],

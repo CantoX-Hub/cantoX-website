@@ -1,12 +1,20 @@
 import {
+  Arizonia,
+  Birthstone,
   Cinzel,
   Cormorant_Garamond,
+  Cormorant_Upright,
   DM_Sans,
+  EB_Garamond,
   Great_Vibes,
   Inter,
   Lato,
   League_Spartan,
+  Manrope,
+  Mea_Culpa,
   Montez,
+  Namdhinggo,
+  Montserrat,
   Pinyon_Script,
   Playfair_Display,
   Source_Serif_4,
@@ -26,6 +34,14 @@ const inter = Inter({ subsets: ["latin"], variable: "--ff-inter", preload: false
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--ff-dm-sans", preload: false });
 const lato = Lato({ weight: ["300", "400", "700"], subsets: ["latin"], variable: "--ff-lato", preload: false });
 const leagueSpartan = League_Spartan({ subsets: ["latin"], variable: "--ff-league-spartan", preload: false });
+const meaCulpa = Mea_Culpa({ weight: "400", subsets: ["latin"], variable: "--ff-mea-culpa", preload: false });
+const manrope = Manrope({ subsets: ["latin"], variable: "--ff-manrope", preload: false });
+const ebGaramond = EB_Garamond({ subsets: ["latin"], variable: "--ff-eb-garamond", preload: false });
+const montserrat = Montserrat({ subsets: ["latin"], variable: "--ff-montserrat", preload: false });
+const arizonia = Arizonia({ weight: "400", subsets: ["latin"], variable: "--ff-arizonia", preload: false });
+const namdhinggo = Namdhinggo({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--ff-namdhinggo", preload: false, adjustFontFallback: false });
+const cormorantUpright = Cormorant_Upright({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--ff-cormorant-upright", preload: false });
+const birthstone = Birthstone({ weight: "400", subsets: ["latin"], variable: "--ff-birthstone", preload: false });
 
 /** Put on a wrapper so every option's CSS variable is defined inside it */
 export const FONT_VARIABLE_CLASSES = [
@@ -40,6 +56,14 @@ export const FONT_VARIABLE_CLASSES = [
   dmSans,
   lato,
   leagueSpartan,
+  meaCulpa,
+  manrope,
+  ebGaramond,
+  montserrat,
+  arizonia,
+  birthstone,
+  namdhinggo,
+  cormorantUpright,
 ]
   .map((font) => font.variable)
   .join(" ");
@@ -56,6 +80,14 @@ export const FONT_STACKS: Record<FontKey, string> = {
   dmSans: "var(--ff-dm-sans), system-ui, sans-serif",
   lato: "var(--ff-lato), system-ui, sans-serif",
   leagueSpartan: "var(--ff-league-spartan), system-ui, sans-serif",
+  meaCulpa: 'var(--ff-mea-culpa), "Brush Script MT", cursive',
+  manrope: "var(--ff-manrope), system-ui, sans-serif",
+  ebGaramond: "var(--ff-eb-garamond), Georgia, serif",
+  montserrat: "var(--ff-montserrat), system-ui, sans-serif",
+  arizonia: 'var(--ff-arizonia), "Brush Script MT", cursive',
+  birthstone: 'var(--ff-birthstone), "Brush Script MT", cursive',
+  namdhinggo: "var(--ff-namdhinggo), Georgia, serif",
+  cormorantUpright: "var(--ff-cormorant-upright), Georgia, serif",
 };
 
 export const FONT_LABELS: Record<FontKey, string> = {
@@ -70,4 +102,12 @@ export const FONT_LABELS: Record<FontKey, string> = {
   dmSans: "DM Sans",
   lato: "Lato",
   leagueSpartan: "League Spartan",
+  meaCulpa: "Mea Culpa",
+  manrope: "Manrope",
+  ebGaramond: "EB Garamond",
+  montserrat: "Montserrat",
+  arizonia: "Arizonia",
+  birthstone: "Birthstone",
+  namdhinggo: "Namdhinggo",
+  cormorantUpright: "Cormorant Upright",
 };

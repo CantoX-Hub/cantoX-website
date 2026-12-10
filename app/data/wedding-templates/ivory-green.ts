@@ -17,7 +17,9 @@ export const ivoryGreen: TemplateDefinition = {
   description: "Premium wedding template, personalize it with your details.",
   tier: "Free",
   rating: 3,
-  layout: null,
+  layout: "invite",
+  heroFit: "cover",
+  ctaLabel: "See Invite",
   thumbnail: "/template2.png",
   desktopBanner: "/template2.png",
   mobileBanner: "/template2.png",
@@ -38,7 +40,7 @@ export const ivoryGreen: TemplateDefinition = {
   customizationSchema: {
     colors: [
       colorControl("primary", "Primary color", ["#0F3D2E", "#121A47", "#7E1D2C"]),
-      colorControl("heroTint", "Hero color", ["#0B3B2E", "#0D1B3E", "#3C1016"]),
+      colorControl("heroTint", "Hero color", ["#000000", "#0D1B3E", "#3C1016"]),
     ],
     fonts: [
       fontControl("scriptFont", "Names font", SCRIPT_FONTS),
@@ -51,12 +53,12 @@ export const ivoryGreen: TemplateDefinition = {
       secondary: "#C9933A",
       background: "#FFFFFF",
       text: "#0F3D2E",
-      heroTint: "#0B3B2E",
+      heroTint: "#000000",
       heroText: "#FFFFFF",
-      headingFont: "cormorant",
+      headingFont: "cinzel",
       scriptFont: "montez",
-      bodyFont: "dmSans",
-      heroBanner: "/templates/ivory-green/hero.jpg",
+      bodyFont: "inter",
+      heroBanner: "/templates/ivory-green/hero.png",
     },
   },
   mock: {
