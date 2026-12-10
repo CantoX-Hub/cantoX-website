@@ -7,7 +7,7 @@ import {
   SANS_FONTS,
   SCRIPT_FONTS,
   SERIF_FONTS,
-  VENUE_ADDRESS_FIELD,
+  HASHTAG_FIELD,
 } from "./shared";
 
 /** Navy + rings invitation. Premium: logo, gifts, RSVP contacts, love pictures. */
@@ -25,20 +25,10 @@ export const goldBlack: TemplateDefinition = {
   features: [],
   exclusiveFeatures: PREMIUM_FEATURES,
   sections: [
-    essentialsSection([VENUE_ADDRESS_FIELD]),
-    {
-      kind: "fields",
-      id: "invitation",
-      label: "Invitation",
-      fields: [
-        { key: "tagline", label: "Hero message", type: "textarea", required: false },
-        { key: "hostsA", label: "Hosting family (first)", type: "textarea", required: false },
-        { key: "hostsB", label: "Hosting family (second)", type: "textarea", required: false },
-      ],
-    },
+    // The hashtag is also the hero message; the hosts are the groom's and bride's families
+    essentialsSection([HASHTAG_FIELD]),
     { kind: "styling", id: "styling", label: "Styling", logo: true },
     { kind: "contacts", id: "contacts", label: "R.S.V.P contacts", count: 2, required: false },
-    { kind: "gifts", id: "gifts", label: "Send gifts", count: 2 },
     {
       kind: "gallery",
       id: "gallery",

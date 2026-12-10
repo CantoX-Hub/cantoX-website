@@ -231,7 +231,7 @@ function ProfileMenu() {
 export default function Topbar() {
   const { setMobileOpen } = useDashboard();
   return (
-    <header className="sticky top-0 z-20 flex h-16 mx-5 items-center gap-3 border-b border-[#E8E8EC] bg-white px-4 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-20 flex h-16 mx-4 items-center gap-3 border-b border-[#E8E8EC] bg-white px-4 backdrop-blur sm:px-6">
       <IconButton onClick={() => setMobileOpen(true)} aria-label="Open menu" sx={{ display: { lg: "none" }, ml: -1 }}>
         <MenuIcon size={20} />
       </IconButton>

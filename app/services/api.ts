@@ -9,6 +9,18 @@ import type { TodoList, TodoListInput } from "@/app/types/todo.types";
 import type { PlannerEvent, Vendor } from "@/app/types/dashboard.types";
 import type { VendorReviewInput } from "./mock/vendorDb";
 import type { CalendarEvent, CalendarEventInput, GoogleCalendarStatus } from "@/app/types/calendar.types";
+import type {
+  ApiPublicWedding,
+  ApiTemplate,
+  ApiTemplateSummary,
+  ApiWedding,
+  CreateWeddingInput,
+  SlugAvailability,
+  UpdateWeddingInput,
+} from "@/app/types/wedding-api.types";
+
+/** Template and wedding responses come wrapped as { data, message? } */
+const unwrap = <T,>(response: { data: T }) => response.data;
 
 /** User as the backend returns it from /auth/me and /auth/magic-link/verify */
 export interface BackendUser {
@@ -48,7 +60,7 @@ export interface UploadResponse {
 export const api = createApi({
   reducerPath: "api",
   baseQuery: baseQueryWithReauth,
-  tagTypes: ["Wishlist", "GuestList", "TodoList", "Vendor", "CalendarEvent", "GoogleCalendar"],
+  tagTypes: ["Wishlist", "GuestList", "TodoList", "Vendor", "CalendarEvent", "GoogleCalendar", "WeddingTemplate", "Wedding"],
   endpoints: (build) => ({
     health: build.query<unknown, void>({
       query: () => "/health",
@@ -59,7 +71,7 @@ export const api = createApi({
     }),
 
     /** rememberMe false → session cookie cleared when the browser closes; true → 7 days */
-    verifyMagicLink: build.mutation<VerifyMagicLinkResponse, { token: string; rememberMe?: boolean }>({
+    verifyMagicLink: build.mutation<VerifyMagicLinkResponse, { token: string; rememberMe: boolean }>({
       query: (body) => ({ url: "/auth/magic-link/verify", method: "POST", body }),
     }),
 
@@ -113,6 +125,111 @@ export const api = createApi({
           ? { data: template }
           : { error: { status: 404, data: { error: { message: "Template not found." } } } };
       },
+    }),
+
+    /* ---------- Wedding templates (backend) ----------
+     * Created by the admin. Each one is drawn by the website design file with the same slug. */
+
+    /** Active templates for the Library. isPremium filters Free/Premium; leave it out for all. */
+    getWeddingTemplates: build.query<ApiTemplateSummary[], { isPremium?: boolean } | void>({
+      query: (args) => ({ url: "/templates", params: args?.isPremium === undefined ? undefined : { isPremium: args.isPremium } }),
+      transformResponse: unwrap<ApiTemplateSummary[]>,
+      providesTags: (list) => [...(list ?? []).map((t) => ({ type: "WeddingTemplate" as const, id: t.id })), { type: "WeddingTemplate", id: "LIST" }],
+    }),
+
+    /** One template with its customizationSchema */
+    getWeddingTemplate: build.query<ApiTemplate, string>({
+      query: (id) => `/templates/${id}`,
+      transformResponse: unwrap<ApiTemplate>,
+      providesTags: (_r, _e, id) => [{ type: "WeddingTemplate", id }],
+    }),
+
+    /* ---------- Weddings (backend) ----------
+     * Every write returns the full wedding; the list is refetched after it. */
+
+    /** The couple's sites (My templates), each with its template */
+    getMyWeddings: build.query<ApiWedding[], void>({
+      query: () => "/me/weddings",
+      transformResponse: unwrap<ApiWedding[]>,
+      providesTags: (list) => [...(list ?? []).map((w) => ({ type: "Wedding" as const, id: w.id })), { type: "Wedding", id: "LIST" }],
+    }),
+
+    getWedding: build.query<ApiWedding, string>({
+      query: (id) => `/weddings/${id}`,
+      transformResponse: unwrap<ApiWedding>,
+      providesTags: (_r, _e, id) => [{ type: "Wedding", id }],
+    }),
+
+    /** First save in the editor: a draft with content, banners and customizations.
+     * Errors: TEMPLATE_NOT_ACTIVE 400, SLUG_TAKEN / wedding limit 409, INVALID_CUSTOMIZATION_FIELD 422. */
+    createWedding: build.mutation<ApiWedding, CreateWeddingInput>({
+      query: (body) => ({ url: "/weddings", method: "POST", body }),
+      transformResponse: unwrap<ApiWedding>,
+      invalidatesTags: [{ type: "Wedding", id: "LIST" }],
+    }),
+
+    /** Content, banners and customizations (only the fields sent change) */
+    updateWedding: build.mutation<ApiWedding, { id: string; input: UpdateWeddingInput }>({
+      query: ({ id, input }) => ({ url: `/weddings/${id}`, method: "PATCH", body: input }),
+      transformResponse: unwrap<ApiWedding>,
+      invalidatesTags: (_r, _e, { id }) => [{ type: "Wedding", id }, { type: "Wedding", id: "LIST" }],
+    }),
+
+    /** Go live. 400 required content missing, 403 Premium entitlement required, 409 published-site limit. */
+    publishWedding: build.mutation<ApiWedding, string>({
+      query: (id) => ({ url: `/weddings/${id}/publish`, method: "POST" }),
+      transformResponse: unwrap<ApiWedding>,
+      invalidatesTags: (_r, _e, id) => [{ type: "Wedding", id }, { type: "Wedding", id: "LIST" }],
+    }),
+
+    unpublishWedding: build.mutation<ApiWedding, string>({
+      query: (id) => ({ url: `/weddings/${id}/unpublish`, method: "POST" }),
+      transformResponse: unwrap<ApiWedding>,
+      invalidatesTags: (_r, _e, id) => [{ type: "Wedding", id }, { type: "Wedding", id: "LIST" }],
+    }),
+
+    /** A new draft with the same style and blank content */
+    duplicateWedding: build.mutation<ApiWedding, { id: string; coupleDisplayNames: string; slug?: string }>({
+      query: ({ id, ...body }) => ({ url: `/weddings/${id}/duplicate`, method: "POST", body }),
+      transformResponse: unwrap<ApiWedding>,
+      invalidatesTags: [{ type: "Wedding", id: "LIST" }],
+    }),
+
+    /** Switches design. Content is kept, and customizations that still fit the new schema. */
+    changeWeddingTemplate: build.mutation<ApiWedding, { id: string; templateId: string }>({
+      query: ({ id, templateId }) => ({ url: `/weddings/${id}/change-template`, method: "POST", body: { templateId } }),
+      transformResponse: unwrap<ApiWedding>,
+      invalidatesTags: (_r, _e, { id }) => [{ type: "Wedding", id }, { type: "Wedding", id: "LIST" }],
+    }),
+
+    /** Archives the wedding (soft delete) */
+    archiveWedding: build.mutation<null, string>({
+      query: (id) => ({ url: `/weddings/${id}`, method: "DELETE" }),
+      transformResponse: () => null,
+      invalidatesTags: (_r, _e, id) => [{ type: "Wedding", id }, { type: "Wedding", id: "LIST" }],
+    }),
+
+    regenerateWeddingPreviewLink: build.mutation<ApiWedding, string>({
+      query: (id) => ({ url: `/weddings/${id}/preview-link/regenerate`, method: "POST" }),
+      transformResponse: unwrap<ApiWedding>,
+      invalidatesTags: (_r, _e, id) => [{ type: "Wedding", id }],
+    }),
+
+    checkWeddingSlug: build.query<SlugAvailability, string>({
+      query: (slug) => ({ url: "/weddings/slug-availability", params: { slug } }),
+      transformResponse: unwrap<SlugAvailability>,
+    }),
+
+    /** Guests' view of a published site */
+    getPublicWedding: build.query<ApiPublicWedding, string>({
+      query: (slug) => `/weddings/public/${encodeURIComponent(slug)}`,
+      transformResponse: unwrap<ApiPublicWedding>,
+    }),
+
+    /** Private preview link shared before going live */
+    getWeddingPreview: build.query<ApiWedding, string>({
+      query: (token) => `/weddings/preview/${encodeURIComponent(token)}`,
+      transformResponse: unwrap<ApiWedding>,
     }),
 
     /* ---------- Wishlists ----------
@@ -392,6 +509,21 @@ export const {
   useUploadFileMutation,
   useGetTemplatesQuery,
   useGetTemplateQuery,
+  useGetWeddingTemplatesQuery,
+  useGetWeddingTemplateQuery,
+  useGetMyWeddingsQuery,
+  useGetWeddingQuery,
+  useCreateWeddingMutation,
+  useUpdateWeddingMutation,
+  usePublishWeddingMutation,
+  useUnpublishWeddingMutation,
+  useDuplicateWeddingMutation,
+  useChangeWeddingTemplateMutation,
+  useArchiveWeddingMutation,
+  useRegenerateWeddingPreviewLinkMutation,
+  useLazyCheckWeddingSlugQuery,
+  useGetPublicWeddingQuery,
+  useGetWeddingPreviewQuery,
   useGetWishlistsQuery,
   useGetWishlistQuery,
   useCreateWishlistMutation,

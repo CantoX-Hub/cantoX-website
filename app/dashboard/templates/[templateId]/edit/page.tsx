@@ -2,21 +2,26 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { notFound, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, Monitor, Smartphone } from "lucide-react";
 import TemplateToast from "@/app/component/templates/TemplateToast";
 import EditorSections from "@/app/component/dashboard/templates/studio/EditorSections";
 import GoLiveModal from "@/app/component/dashboard/templates/studio/GoLiveModal";
 import StudioPreview, { type PreviewMode } from "@/app/component/dashboard/templates/studio/StudioPreview";
-import { getTemplateById } from "@/app/data/wedding-templates";
+import { getTemplateBySlug } from "@/app/data/wedding-templates";
+import { styleInput, toTemplateDefinition, weddingOverrides } from "@/app/lib/customization";
 import { useMediaQuery } from "@/app/lib/use-media-query";
+import { contentToWeddingInput, weddingToContent } from "@/app/lib/wedding-mapping";
+import { emptyCore, resolveTheme, sectionForError, timeAgo, validateWedding } from "@/app/lib/wedding-utils";
 import {
-  ensureWedding,
-  getWeddingForTemplate,
-  saveWedding,
-  useStore,
-} from "@/app/lib/wedding-store";
-import { sectionForError, timeAgo, validateWedding } from "@/app/lib/wedding-utils";
+  useCreateWeddingMutation,
+  useGetMyWeddingsQuery,
+  useGetWeddingTemplateQuery,
+  usePublishWeddingMutation,
+  useUpdateWeddingMutation,
+} from "@/app/services/api";
+import { getErrorCode, getErrorMessage, hasStatus } from "@/app/services/baseQuery";
+import type { ApiWedding } from "@/app/types/wedding-api.types";
 import type {
   TemplateDefinition,
   ThemeOverrides,
@@ -24,22 +29,122 @@ import type {
   WeddingContent,
 } from "@/app/types/wedding.types";
 
+/** /dashboard/templates/<backend template id>/edit */
 export default function StudioPage({ params }: { params: { templateId: string } }) {
-  const template = getTemplateById(params.templateId);
-  if (!template) notFound();
-  return <Studio template={template} />;
+  const templateQuery = useGetWeddingTemplateQuery(params.templateId);
+  const weddingsQuery = useGetMyWeddingsQuery();
+
+  // The couple's site on this template, if they've saved one (newest first)
+  const wedding = useMemo(
+    () =>
+      (weddingsQuery.data ?? [])
+        .filter((w) => w.templateId === params.templateId)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null,
+    [weddingsQuery.data, params.templateId]
+  );
+
+  // A retired template drops out of /templates, but sites already on it keep working:
+  // fall back to the copy of the template that comes with the couple's wedding
+  const fallback = templateQuery.isError ? wedding?.template ?? null : null;
+  const apiTemplate = templateQuery.data ?? fallback;
+
+  const template = useMemo(() => {
+    const design = apiTemplate ? getTemplateBySlug(apiTemplate.slug) : undefined;
+    return apiTemplate && design ? toTemplateDefinition(design, apiTemplate) : null;
+  }, [apiTemplate]);
+
+  const error =
+    weddingsQuery.error ?? (templateQuery.isError && weddingsQuery.data && !fallback ? templateQuery.error : undefined);
+  if (error || (apiTemplate && !template)) {
+    const missing = hasStatus(error, 404) || (apiTemplate && !template);
+    return (
+      <FullScreen>
+        <p className="text-[15px] font-medium text-[#11151D]">
+          {missing ? "This template isn't available." : getErrorMessage(error, "We couldn't open the editor.")}
+        </p>
+        <div className="mt-4 flex gap-3">
+          {!missing && (
+            <button
+              type="button"
+              onClick={() => {
+                templateQuery.refetch();
+                weddingsQuery.refetch();
+              }}
+              className="rounded-[4px] bg-[#F1F5F9] px-4 py-2 text-[13px] font-semibold text-[#11151D] hover:bg-[#E7EBEF]"
+            >
+              Try again
+            </button>
+          )}
+          <Link
+            href="/dashboard/templates"
+            className="rounded-[4px] bg-[#C9933A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#B78628]"
+          >
+            Back to templates
+          </Link>
+        </div>
+      </FullScreen>
+    );
+  }
+
+  if (!template || !weddingsQuery.data) {
+    return (
+      <FullScreen busy>
+        <p>Opening editor…</p>
+      </FullScreen>
+    );
+  }
+
+  return <Studio key={template.id} template={template} wedding={wedding} />;
 }
 
-function Studio({ template }: { template: TemplateDefinition }) {
-  const router = useRouter();
-  const state = useStore();
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
-  const wedding = getWeddingForTemplate(state, template.id);
+function FullScreen({ children, busy = false }: { children: React.ReactNode; busy?: boolean }) {
+  return (
+    <div
+      className="fixed inset-y-0 right-0 left-0 z-40 flex flex-col items-center justify-center bg-white px-6 text-center text-[14px] text-[#6B7280] lg:left-[var(--sidebar)]"
+      aria-busy={busy}
+    >
+      {children}
+    </div>
+  );
+}
 
-  // Working copy. null until the stored wedding has been read once.
-  const [content, setContent] = useState<WeddingContent | null>(null);
-  const [overrides, setOverrides] = useState<ThemeOverrides | null>(null);
+/** What each backend error means for the couple */
+function saveErrorMessage(error: unknown, publishing = false): string {
+  switch (getErrorCode(error)) {
+    case "ENTITLEMENT_REQUIRED":
+    case "PREMIUM_REQUIRED":
+      return "This is a Premium template. Your draft is saved; upgrade to Premium to publish it.";
+    case "TEMPLATE_NOT_ACTIVE":
+      return "This template is no longer available. Choose another one from the Library.";
+    case "SLUG_TAKEN":
+      return "That web address is already taken. Try a different one.";
+    case "INVALID_CUSTOMIZATION_FIELD":
+    case "INVALID_CUSTOMIZATION":
+      return "Some of your colours or fonts aren't available on this template. Reset the styling and try again.";
+  }
+  if (publishing && hasStatus(error, 403)) return "This is a Premium template. Your draft is saved; upgrade to Premium to publish it.";
+  return getErrorMessage(error, publishing ? "We couldn't publish your site. Please try again." : "We couldn't save your changes. Please try again.");
+}
+
+function Studio({ template, wedding: loaded }: { template: TemplateDefinition; wedding: ApiWedding | null }) {
+  const router = useRouter();
+  // The saved wedding. Updated straight from each save, so a second save never creates another one.
+  const [wedding, setWedding] = useState<ApiWedding | null>(loaded);
+  useEffect(() => {
+    if (loaded) setWedding(loaded);
+  }, [loaded]);
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const [createWedding] = useCreateWeddingMutation();
+  const [updateWedding] = useUpdateWeddingMutation();
+  const [publishWedding] = usePublishWeddingMutation();
+
+  // Working copy, from the saved wedding or blank. The wedding is only created on the first save.
+  const [content, setContent] = useState<WeddingContent>(() =>
+    wedding ? weddingToContent(wedding, getTemplateBySlug(template.slug) ?? template) : { ...emptyCore() }
+  );
+  const [overrides, setOverrides] = useState<ThemeOverrides | null>(() => (wedding ? weddingOverrides(wedding) : null));
   const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState<"draft" | "live" | null>(null);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [openSections, setOpenSections] = useState<string[]>(["essentials"]);
   const [mode, setMode] = useState<PreviewMode>("web");
@@ -53,24 +158,6 @@ function Studio({ template }: { template: TemplateDefinition }) {
     setToast(text);
     setToastTone(tone);
   };
-
-  // First visit creates the wedding record
-  useEffect(() => {
-    if (!state.ready || wedding) return;
-    try {
-      ensureWedding(template.id);
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : "Could not open this template", "error");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.ready, wedding, template.id]);
-
-  useEffect(() => {
-    if (wedding && content === null) {
-      setContent(wedding.content);
-      setOverrides(wedding.customizations);
-    }
-  }, [wedding, content]);
 
   // Keep "Edited 3min ago" fresh
   useEffect(() => {
@@ -90,20 +177,17 @@ function Studio({ template }: { template: TemplateDefinition }) {
   }, [dirty]);
 
   const activeMode: PreviewMode = isDesktop ? mode : "mobile";
-  const isLive = wedding?.status === "live";
+  const isLive = wedding?.publishStatus === "published";
+
+  // The preview page draws the design with its own defaults, so it gets the full theme:
+  // the admin's defaults and banners plus the couple's picks
+  const previewTheme = useMemo(() => resolveTheme(template, overrides), [template, overrides]);
 
   const label = useMemo(() => {
+    if (saving) return "Saving…";
     if (dirty) return "Unsaved changes";
-    return wedding ? `Edited ${timeAgo(wedding.updatedAt, now)}` : "";
-  }, [dirty, wedding, now]);
-
-  if (!wedding || content === null) {
-    return (
-      <div className="fixed inset-y-0 right-0 left-0 z-40 flex items-center justify-center bg-white text-[14px] text-[#6B7280] lg:left-[var(--sidebar)]" aria-busy="true">
-        Opening editor…
-      </div>
-    );
-  }
+    return wedding ? `Edited ${timeAgo(wedding.updatedAt, now)}` : "Not saved yet";
+  }, [saving, dirty, wedding, now]);
 
   const updateContent = (patch: Partial<WeddingContent>) => {
     const next = { ...content, ...patch };
@@ -125,7 +209,8 @@ function Studio({ template }: { template: TemplateDefinition }) {
   const toggleSection = (id: string) =>
     setOpenSections((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
 
-  const save = (goLive: boolean) => {
+  const save = async (goLive: boolean) => {
+    if (saving) return;
     if (goLive && !template.layout) {
       showToast("Publishing isn't available for this template yet", "error");
       return;
@@ -153,16 +238,36 @@ function Studio({ template }: { template: TemplateDefinition }) {
       }
     }
 
+    setSaving(goLive ? "live" : "draft");
+    let step: "save" | "publish" = "save";
     try {
-      const saved = saveWedding(wedding.id, { content, customizations: overrides, goLive });
+      // 1. Content, banners and style in one request. The first save creates the draft,
+      //    which puts it in My templates.
+      const style = styleInput(template.customizationSchema, overrides, wedding);
+      let saved = wedding
+        ? await updateWedding({ id: wedding.id, input: { ...contentToWeddingInput(content), ...style } }).unwrap()
+        : await createWedding({
+            templateId: template.id,
+            ...contentToWeddingInput(content, { forCreate: true }),
+            ...style,
+            ...(style.customizations ? {} : { customizations: undefined }),
+          }).unwrap();
+      setWedding(saved);
       setDirty(false);
-      if (goLive) {
-        setLiveUrl(`${window.location.origin}/wedding/${saved.slug}`);
-      } else {
-        showToast("Draft saved");
+
+      // 2. Publish (Premium templates need an entitlement here, not for drafts)
+      if (goLive && saved.publishStatus !== "published") {
+        step = "publish";
+        saved = await publishWedding(saved.id).unwrap();
+        setWedding(saved);
       }
+
+      if (goLive) setLiveUrl(`${window.location.origin}/wedding/${saved.slug}`);
+      else showToast("Draft saved");
     } catch (e) {
-      showToast(e instanceof Error ? e.message : "Could not save", "error");
+      showToast(saveErrorMessage(e, step === "publish"), "error");
+    } finally {
+      setSaving(null);
     }
   };
 
@@ -187,16 +292,18 @@ function Studio({ template }: { template: TemplateDefinition }) {
       <button
         type="button"
         onClick={() => save(false)}
-        className="h-10 rounded-[4px] bg-[#F1F5F9] px-3 text-[13px] font-semibold text-[#11151D] hover:bg-[#E7EBEF] sm:px-4 sm:text-[14px]"
+        disabled={!!saving}
+        className="h-10 rounded-[4px] bg-[#F1F5F9] px-3 text-[13px] font-semibold text-[#11151D] hover:bg-[#E7EBEF] disabled:cursor-wait disabled:opacity-60 sm:px-4 sm:text-[14px]"
       >
-        Save as draft
+        {saving === "draft" ? "Saving…" : "Save as draft"}
       </button>
       <button
         type="button"
         onClick={() => save(true)}
-        className="h-10 rounded-[4px] bg-[#C9933A] px-3 text-[13px] font-semibold text-white hover:bg-[#B78628] sm:px-4 sm:text-[14px]"
+        disabled={!!saving}
+        className="h-10 rounded-[4px] bg-[#C9933A] px-3 text-[13px] font-semibold text-white hover:bg-[#B78628] disabled:cursor-wait disabled:opacity-60 sm:px-4 sm:text-[14px]"
       >
-        {isLive ? "Update site" : "Go live"}
+        {saving === "live" ? "Publishing…" : isLive ? "Update site" : "Go live"}
       </button>
     </div>
   );
@@ -254,7 +361,7 @@ function Studio({ template }: { template: TemplateDefinition }) {
             onResetOverrides={() => {
               setOverrides(null);
               setDirty(true);
-            }}
+                      }}
           />
         </aside>
 
@@ -297,7 +404,7 @@ function Studio({ template }: { template: TemplateDefinition }) {
                 slug={template.slug}
                 mode={activeMode}
                 content={content}
-                overrides={overrides}
+                overrides={previewTheme}
               />
             )}
           </div>

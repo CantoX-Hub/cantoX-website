@@ -17,7 +17,7 @@ import type {
   WeddingContent,
 } from "@/app/types/wedding.types";
 import { useCountdown } from "./blocks";
-import { FillImage, headingFont } from "./ThemeScope";
+import { FillImage, HeroImage, headingFont } from "./ThemeScope";
 
 /** Sections (story, gallery, contacts, ride links) render only when filled in */
 
@@ -117,9 +117,7 @@ export default function WebsiteLayout({
         className="relative flex min-h-[640px] flex-col text-white md:min-h-[720px]"
         style={{ background: "var(--c-hero-tint)" }}
       >
-        {theme.heroBanner && (
-          <FillImage src={theme.heroBanner} priority className="object-cover object-[50%_20%]" />
-        )}
+        <HeroImage theme={theme} className="object-cover object-[50%_20%]" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/10 to-black/60" />
 
         <nav

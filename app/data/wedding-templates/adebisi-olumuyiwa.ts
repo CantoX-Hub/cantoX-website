@@ -28,7 +28,6 @@ export const adebisiOlumuyiwa: TemplateDefinition = {
     essentialsSection([{ ...HASHTAG_FIELD, required: true }]),
     { kind: "styling", id: "styling", label: "Styling", logo: true },
     { kind: "contacts", id: "contacts", label: "R.S.V.P contacts", count: 2, required: false },
-    { kind: "gifts", id: "gifts", label: "Send gifts", count: 1 },
     {
       kind: "gallery",
       id: "gallery",

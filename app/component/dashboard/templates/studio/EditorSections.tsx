@@ -448,14 +448,31 @@ export default function EditorSections({
                 {spec.heroBanner && template.customizationSchema.heroBanner && (
                   <div>
                     <SubHeading>{spec.heroLabel ?? "Hero image"}</SubHeading>
-                    <div className="mt-2">
-                      <ImageSlot
-                        size="wide"
-                        label="hero image"
-                        value={overrides?.heroBanner}
-                        placeholder={template.customizationSchema.defaults.heroBanner ?? undefined}
-                        onChange={(value) => onOverrides({ heroBanner: value })}
-                      />
+                    <div className="mt-2 grid grid-cols-[1fr_88px] gap-2">
+                      <div>
+                        <p className="mb-1 text-[11px] text-[#6B7280]">Desktop</p>
+                        <ImageSlot
+                          size="wide"
+                          label="desktop hero image"
+                          value={overrides?.heroBanner}
+                          placeholder={template.customizationSchema.defaults.heroBanner ?? undefined}
+                          onChange={(value) => onOverrides({ heroBanner: value })}
+                        />
+                      </div>
+                      <div>
+                        <p className="mb-1 text-[11px] text-[#6B7280]">Mobile</p>
+                        <ImageSlot
+                          size="wide"
+                          label="mobile hero image"
+                          value={overrides?.heroBannerMobile}
+                          placeholder={
+                            template.customizationSchema.defaults.heroBannerMobile ??
+                            template.customizationSchema.defaults.heroBanner ??
+                            undefined
+                          }
+                          onChange={(value) => onOverrides({ heroBannerMobile: value })}
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
