@@ -115,6 +115,9 @@ export interface PreviewPanelAction {
   label: string;
   href?: string;
   onClick?: () => void;
+  disabled?: boolean;
+  /** Secondary buttons only: red for destructive actions (the default) */
+  tone?: "danger" | "neutral";
 }
 
 export interface TemplatePreviewPanelProps {
@@ -126,8 +129,17 @@ export interface TemplatePreviewPanelProps {
   previewUrl: string;
   features: string[];
   exclusiveFeatures: string[];
+  /** One-line summary under the name. Falls back to the generic copy. */
+  description?: string;
+  /** Brief "at a glance" facts about this template, shown as chips */
+  highlights?: string[];
   action: PreviewPanelAction;
+  /** Optional buttons under the main one, e.g. "Unpublish" and "Delete" for a saved site */
+  secondaryActions?: PreviewPanelAction[];
 }
+
+const DEFAULT_DESCRIPTION =
+  "Premium wedding template, personalize it with your pictures, logo, info and gift inventory.";
 
 export function TemplatePreviewPanel({
   open,
@@ -138,7 +150,10 @@ export function TemplatePreviewPanel({
   previewUrl,
   features,
   exclusiveFeatures,
+  description,
+  highlights = [],
   action,
+  secondaryActions = [],
 }: TemplatePreviewPanelProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [mode, setMode] = useState<ViewMode>("web");
@@ -247,9 +262,11 @@ export function TemplatePreviewPanel({
                 )}
               </div>
 
-              <p className="mt-3 text-[14px] font-medium text-[#857E75]">
-                Premium wedding template, personalize it with your pictures, logo, info and gift
-                inventory.
+              <p
+                title={description?.trim() || DEFAULT_DESCRIPTION}
+                className="mt-3 line-clamp-2 text-[14px] font-medium text-[#857E75]"
+              >
+                {description?.trim() || DEFAULT_DESCRIPTION}
               </p>
 
               <div className="mt-3 flex items-center gap-[2px]">
@@ -265,6 +282,22 @@ export function TemplatePreviewPanel({
                 Sample images not included
               </span>
 
+              {highlights.length > 0 && (
+                <>
+                  <h4 className="mt-6 text-[16px] text-[#171A20]">At a glance</h4>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {highlights.map((item) => (
+                      <li
+                        key={item}
+                        className="rounded-full border border-[#E2E6EB] bg-[#F8FAFC] px-3 py-1 text-[12px] font-medium text-[#3F4652]"
+                      >
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
               <h4 className="mt-6 text-[16px] text-[#171A20]">
                 {isPremium ? "Exclusive features" : "features"}
               </h4>
@@ -279,9 +312,40 @@ export function TemplatePreviewPanel({
                   {action.label}
                 </Link>
               ) : (
-                <button type="button" onClick={action.onClick} className={actionClass}>
+                <button
+                  type="button"
+                  onClick={action.onClick}
+                  disabled={action.disabled}
+                  className={`${actionClass} disabled:cursor-wait disabled:opacity-60`}
+                >
                   {action.label}
                 </button>
+              )}
+
+              {secondaryActions.length > 0 && (
+                <div className={`mt-3 grid gap-3 ${secondaryActions.length > 1 ? "grid-cols-2" : ""}`}>
+                  {secondaryActions.map((extra, index) => (
+                    <button
+                      key={extra.label}
+                      // With an odd number of buttons the first takes the whole row
+                      style={
+                        secondaryActions.length > 1 && secondaryActions.length % 2 === 1 && index === 0
+                          ? { gridColumn: "1 / -1" }
+                          : undefined
+                      }
+                      type="button"
+                      onClick={extra.onClick}
+                      disabled={extra.disabled}
+                      className={`flex h-[42px] w-full items-center justify-center rounded-[3px] border border-[#E2E6EB] text-[14px] font-semibold transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                        extra.tone === "neutral"
+                          ? "text-[#171A20] hover:bg-[#F4F6FA]"
+                          : "text-[#B42318] hover:bg-[#FEF3F2]"
+                      }`}
+                    >
+                      {extra.label}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
           </motion.aside>

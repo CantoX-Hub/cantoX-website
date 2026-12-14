@@ -1,5 +1,6 @@
 import type { TemplateDefinition } from "@/app/types/wedding.types";
 import {
+  ABOUT_FIELD,
   colorControl,
   essentialsSection,
   FREE_FEATURES,
@@ -26,7 +27,7 @@ export const ivoryGreen: TemplateDefinition = {
   features: FREE_FEATURES,
   exclusiveFeatures: [],
   sections: [
-    essentialsSection(),
+    essentialsSection([ABOUT_FIELD]),
     { kind: "styling", id: "styling", label: "Styling", logo: false },
     {
       kind: "gallery",

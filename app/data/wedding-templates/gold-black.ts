@@ -1,5 +1,6 @@
 import type { TemplateDefinition } from "@/app/types/wedding.types";
 import {
+  ABOUT_FIELD,
   colorControl,
   essentialsSection,
   fontControl,
@@ -26,7 +27,7 @@ export const goldBlack: TemplateDefinition = {
   exclusiveFeatures: PREMIUM_FEATURES,
   sections: [
     // The hashtag is also the hero message; the hosts are the groom's and bride's families
-    essentialsSection([HASHTAG_FIELD]),
+    essentialsSection([HASHTAG_FIELD, ABOUT_FIELD]),
     { kind: "styling", id: "styling", label: "Styling", logo: true },
     { kind: "contacts", id: "contacts", label: "R.S.V.P contacts", count: 2, required: false },
     {

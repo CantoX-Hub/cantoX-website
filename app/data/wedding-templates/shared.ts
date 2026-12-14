@@ -37,6 +37,19 @@ export const VENUE_ADDRESS_FIELD: ScalarField = {
   placeholder: "22 Igbobi College Road, Lagos",
 };
 
+/**
+ * Short note to guests. Opt-in: pass it to essentialsSection() only for templates whose
+ * layout shows it (InviteLayout and WebsiteLayout do), so couples never type into a field
+ * guests can't see.
+ */
+export const ABOUT_FIELD: ScalarField = {
+  key: "aboutText",
+  label: "Welcome message",
+  type: "textarea",
+  required: false,
+  placeholder: "Welcome to our wedding website! We are thrilled to celebrate with you.",
+};
+
 export function essentialsSection(extra: ScalarField[] = []): SectionSpec {
   return {
     kind: "fields",

@@ -7,9 +7,15 @@ import type { TemplateDefinition, WeddingStatus } from "@/app/types/wedding.type
 export default function LibraryCard({
   template,
   status,
+  weddingName,
+  expired = false,
   onOpen,
 }: {
+  /** The plan behind this wedding ran out: it can be viewed but not edited */
+  expired?: boolean;
   template: TemplateDefinition;
+  /** Set in My templates: whose wedding this is, e.g. "Tobi & Sarah" */
+  weddingName?: string;
   /** Set for templates in My templates that already have a wedding */
   status?: WeddingStatus;
   onOpen: () => void;
@@ -20,7 +26,7 @@ export default function LibraryCard({
     <div
       role="button"
       tabIndex={0}
-      aria-label={`Open ${template.name} template`}
+      aria-label={weddingName?.trim() ? `Open ${weddingName} wedding website` : `Open ${template.name} template`}
       onClick={onOpen}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -44,8 +50,10 @@ export default function LibraryCard({
       </div>
 
       <div className="py-3">
-        <h3 className="text-[16px] text-[#171A20]">{template.name}</h3>
-        <p className="mt-2 text-[12px] font-medium text-[#857E75]">{template.description}</p>
+        <h3 className="text-[16px] text-[#171A20]">{weddingName?.trim() || template.name}</h3>
+        <p className="mt-2 line-clamp-2 text-[12px] font-medium text-[#857E75]">
+          {weddingName?.trim() ? `${template.name} template` : template.description}
+        </p>
 
         <div className="mt-2.5 flex items-center gap-[2px]" aria-label={`${template.rating} of 5 stars`}>
           {Array.from({ length: 5 }).map((_, index) => (
@@ -78,6 +86,11 @@ export default function LibraryCard({
                 }`}
               >
                 {status === "live" ? "Live" : "Draft"}
+              </span>
+            )}
+            {expired && (
+              <span className="inline-flex rounded-[2px] bg-[#FFF1E0] px-1.5 py-[2px] text-[12px] font-semibold text-[#A15C07]">
+                Expired
               </span>
             )}
           </div>

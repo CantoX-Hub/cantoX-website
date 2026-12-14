@@ -361,11 +361,11 @@ export default function CalendarPage() {
       <PageTitle>Calendar</PageTitle>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button type="button" className={navButton} onClick={() => step(-1)} aria-label={`Previous ${stepLabel}`}>
             <ChevronLeft size={18} />
           </button>
-          <p className="min-w-[200px] text-center text-[14px] font-semibold text-[#0F0F0F]" aria-live="polite">
+          <p className="min-w-[150px] text-center text-[12px] sm:text-[14px] font-semibold text-[#0F0F0F]" aria-live="polite">
             {formatLong(selected)}
           </p>
           <button type="button" className={navButton} onClick={() => step(1)} aria-label={`Next ${stepLabel}`}>

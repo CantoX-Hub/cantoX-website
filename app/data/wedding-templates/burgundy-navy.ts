@@ -1,5 +1,6 @@
 import type { TemplateDefinition } from "@/app/types/wedding.types";
 import {
+  ABOUT_FIELD,
   colorControl,
   essentialsSection,
   fontControl,
@@ -27,7 +28,7 @@ export const burgundyNavy: TemplateDefinition = {
   features: [],
   exclusiveFeatures: PREMIUM_FEATURES,
   sections: [
-    essentialsSection([HASHTAG_FIELD]),
+    essentialsSection([HASHTAG_FIELD, ABOUT_FIELD]),
     { kind: "styling", id: "styling", label: "Styling", logo: true },
     {
       kind: "story",
