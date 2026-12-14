@@ -36,6 +36,8 @@ export interface OptionalContent {
   tagline?: string;
   hostsA?: string;
   hostsB?: string;
+  /** Short welcome note to guests (the wedding's aboutText) */
+  aboutText?: string;
   logo?: string;
   story?: Record<string, string>;
   contacts?: ContactEntry[];
@@ -114,7 +116,8 @@ export type ScalarFieldKey =
   | "hashtag"
   | "tagline"
   | "hostsA"
-  | "hostsB";
+  | "hostsB"
+  | "aboutText";
 
 export interface ScalarField {
   key: ScalarFieldKey;

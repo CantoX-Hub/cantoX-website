@@ -226,6 +226,14 @@ export default function WebsiteLayout({
         </div>
       </section>
 
+      {/* Welcome message */}
+      {filled(content.aboutText) && (
+        <section className="mx-auto w-full max-w-[720px] px-5 pt-16 text-center md:pt-24">
+          <Eyebrow>Welcome</Eyebrow>
+          <p className="mt-4 whitespace-pre-line text-[16px] leading-7 md:text-[18px] md:leading-8">{content.aboutText}</p>
+        </section>
+      )}
+
       {/* Story */}
       {hasStory && (
         <section id="story" className="mx-auto w-full max-w-[1000px] scroll-mt-4 px-5 py-16 md:py-24">

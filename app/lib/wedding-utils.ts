@@ -80,6 +80,7 @@ export function resolveContent(
     tagline: pick(src.tagline, mock.tagline),
     hostsA: pick(src.hostsA, mock.hostsA),
     hostsB: pick(src.hostsB, mock.hostsB),
+    aboutText: pick(src.aboutText, mock.aboutText),
     logo: src.logo || undefined,
   };
 

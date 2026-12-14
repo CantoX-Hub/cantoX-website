@@ -190,6 +190,14 @@ export default function InviteLayout({
         id="details"
         className="mx-auto flex w-full max-w-[640px] scroll-mt-4 flex-col items-center px-6 pb-8 pt-16 text-center md:pt-24"
       >
+        {filled(content.aboutText) && (
+          <p
+            className="mb-12 whitespace-pre-line text-[15px] leading-7 md:mb-16 md:text-[17px]"
+            style={{ fontFamily: "var(--f-body)" }}
+          >
+            {content.aboutText}
+          </p>
+        )}
         {hosts.length > 0 ? (
           <>
             <p style={scriptFont} className="text-[16px] md:text-[20px]">

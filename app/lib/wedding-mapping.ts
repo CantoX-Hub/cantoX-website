@@ -5,6 +5,7 @@
  *   weddingDate, ceremonyTime    ↔ weddingDate, weddingTime
  *   venue ("Venue & address")    ↔ weddingLocation
  *   hashtag (also the tagline)   ↔ hashtag
+ *   aboutText (welcome message)  ↔ aboutText
  *   logo                         ↔ logo
  *   story.intro / whereItBegan / firstDate / proposal ↔ story / whereItBegan / firstDate / theProposal
  *   contacts                     ↔ contactInfo
@@ -36,6 +37,7 @@ export function weddingToContent(wedding: ApiWedding, design: TemplateDefinition
     venue: wedding.weddingLocation ?? "",
   };
   if (wedding.hashtag) content.hashtag = wedding.hashtag;
+  if (wedding.aboutText) content.aboutText = wedding.aboutText;
   if (wedding.logo) content.logo = wedding.logo;
 
   const story: Record<string, string> = {};
@@ -71,6 +73,7 @@ export function contentToWeddingInput(content: WeddingContent, { forCreate = fal
     coupleDisplayNames: [groom, bride].filter(Boolean).join(" & "),
     weddingLocation: text(content.venue),
     hashtag: text(content.hashtag),
+    aboutText: text(content.aboutText),
     logo: text(content.logo),
     story: text(story.intro),
     whereItBegan: text(story.whereItBegan),

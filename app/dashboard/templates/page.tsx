@@ -3,13 +3,24 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import ChangeTemplateDialog from "@/app/component/dashboard/templates/ChangeTemplateDialog";
+import DuplicateWeddingDialog from "@/app/component/dashboard/templates/DuplicateWeddingDialog";
 import LibraryCard, { LibraryCardSkeleton } from "@/app/component/dashboard/templates/LibraryCard";
 import { TemplatePreviewPanel } from "@/app/component/templates/TemplatePreviewPanel";
 import { getTemplateBySlug } from "@/app/data/wedding-templates";
 import { toTemplateDefinition } from "@/app/lib/customization";
+import { templateHighlights } from "@/app/lib/template-highlights";
 import { useWeddingTemplates, type LibraryTemplate } from "@/app/lib/use-wedding-templates";
-import { useGetMyWeddingsQuery } from "@/app/services/api";
-import { getErrorMessage } from "@/app/services/baseQuery";
+import TemplateToast from "@/app/component/templates/TemplateToast";
+import { useDashboard } from "@/app/component/dashboard/DashboardContext";
+import { COUPLE_WEDDING_LIMIT, studioHref } from "@/app/lib/studio-href";
+import { LOCK_COPY, lockFromError } from "@/app/lib/wedding-access";
+import {
+  useArchiveWeddingMutation,
+  useGetMyWeddingsQuery,
+  useUnpublishWeddingMutation,
+} from "@/app/services/api";
+import { getErrorCode, getErrorMessage, hasStatus } from "@/app/services/baseQuery";
 import type { ApiWedding } from "@/app/types/wedding-api.types";
 import type { TemplateTier } from "@/app/types/wedding.types";
 
@@ -24,6 +35,19 @@ export default function DashboardTemplatesPage() {
   const [tier, setTier] = useState<TierFilter>("All");
   const [selected, setSelected] = useState<LibraryTemplate | null>(null);
   const [open, setOpen] = useState(false);
+  const [openedFrom, setOpenedFrom] = useState<MainTab>("library");
+  const [selectedWeddingId, setSelectedWeddingId] = useState<string | null>(null);
+  const [unpublishWedding, { isLoading: unpublishing }] = useUnpublishWeddingMutation();
+  const [archiveWedding, { isLoading: archiving }] = useArchiveWeddingMutation();
+  const { role } = useDashboard();
+  const [changing, setChanging] = useState<ApiWedding | null>(null);
+  const [duplicating, setDuplicating] = useState<ApiWedding | null>(null);
+  const [toast, setToast] = useState("");
+  const [toastTone, setToastTone] = useState<"ok" | "error">("ok");
+  const showToast = (text: string, tone: "ok" | "error" = "ok") => {
+    setToast(text);
+    setToastTone(tone);
+  };
 
   // Library: GET /templates (filtered by tier on the backend). "All" also names the cards in My templates.
   const all = useWeddingTemplates("All");
@@ -35,38 +59,109 @@ export default function DashboardTemplatesPage() {
     () => [...(weddingsQuery.data ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [weddingsQuery.data]
   );
-  const weddingFor = (templateId: string): ApiWedding | undefined => weddings.find((w) => w.templateId === templateId);
 
-  // A template is "mine" once a wedding has been saved on it (as a draft or live).
-  // The wedding carries its template, so this works for templates no longer in the Library too.
+  // One card per saved wedding (draft or live). Planners can have many, even on the same
+  // template; couples up to 2. The wedding carries its template, so this works for
+  // templates no longer in the Library too.
   const myTemplates = useMemo(
     () =>
-      weddings
-        .filter((w, i) => weddings.findIndex((x) => x.templateId === w.templateId) === i)
-        .flatMap((wedding): (LibraryTemplate & { wedding: ApiWedding })[] => {
-          const design = getTemplateBySlug(wedding.template.slug);
-          if (!design) return [];
-          return [{ template: toTemplateDefinition(design, wedding.template), design, wedding }];
-        }),
+      weddings.flatMap((wedding): (LibraryTemplate & { wedding: ApiWedding })[] => {
+        const design = getTemplateBySlug(wedding.template.slug);
+        if (!design) return [];
+        return [{ template: toTemplateDefinition(design, wedding.template), design, wedding }];
+      }),
     [weddings]
   );
 
-  const openPanel = (item: LibraryTemplate) => {
+  const openPanel = (item: LibraryTemplate, from: MainTab, weddingId?: string) => {
     setSelected(item);
+    setOpenedFrom(from);
+    setSelectedWeddingId(weddingId ?? null);
     setOpen(true);
   };
 
-  // Templates with a saved wedding are edited; the rest are started with "Get access"
-  const started = selected ? !!weddingFor(selected.template.id) : false;
+  // The site behind the open My-templates card, read fresh so it updates after unpublishing
+  const selectedWedding = selectedWeddingId ? weddings.find((w) => w.id === selectedWeddingId) : undefined;
+  const isLive = openedFrom === "my" && selectedWedding?.publishStatus === "published";
 
-  // The wedding itself is created on the first save in the editor
-  const openEditor = () => {
-    if (!selected) return;
-    setOpen(false);
-    router.push(`/dashboard/templates/${selected.template.id}/edit`);
+  const unpublish = async () => {
+    if (!selectedWedding || unpublishing) return;
+    if (!window.confirm("Unpublish your site? Guests won't be able to open it until you go live again.")) return;
+    try {
+      await unpublishWedding(selectedWedding.id).unwrap();
+      showToast("Your site is offline and saved as a draft");
+    } catch (e) {
+      const lock = lockFromError(e);
+      showToast(lock ? LOCK_COPY[lock].error : getErrorMessage(e, "We couldn't unpublish your site. Please try again."), "error");
+    }
   };
 
-  const action = { label: started ? "Edit template" : "Get access", onClick: openEditor };
+  // Archive (soft delete): the site leaves My templates and its link stops working
+  const archive = async () => {
+    if (!selectedWedding || archiving) return;
+    const name = selectedWedding.coupleDisplayNames?.trim();
+    const ok = window.confirm(
+      `Delete ${name ? `${name}'s` : "this"} wedding website?` +
+        (selectedWedding.publishStatus === "published" ? " It's live now and guests will no longer be able to open it." : "") +
+        (isCouple ? " This frees up one of your website slots." : "") +
+        " This can't be undone from the dashboard."
+    );
+    if (!ok) return;
+    try {
+      await archiveWedding(selectedWedding.id).unwrap();
+      setOpen(false);
+      setSelectedWeddingId(null);
+      showToast("Wedding website deleted");
+    } catch (e) {
+      showToast(
+        getErrorCode(e) === "VIEWER_READ_ONLY" || hasStatus(e, 403)
+          ? "Only the owner of this website can delete it."
+          : getErrorMessage(e, "We couldn't delete this website. Please try again."),
+        "error"
+      );
+    }
+  };
+
+  const goToStudio = (templateId: string, weddingId?: string) => {
+    setOpen(false);
+    router.push(studioHref(templateId, weddingId));
+  };
+
+  const isCouple = role === "couple";
+
+  // The wedding itself is created on the first save in the studio
+  const getAccess = () => {
+    if (!selected) return;
+    const templateId = selected.template.id;
+
+    // Planners: every "Get access" starts a new wedding, even on a template they already use
+    if (!isCouple) return goToStudio(templateId);
+
+    // Couples: a website already on this template is opened rather than doubled
+    const existing = weddings.find((w) => w.templateId === templateId);
+    if (existing) return goToStudio(templateId, existing.id);
+
+    // Couples can have up to 2 websites (only 1 live at a time)
+    if (weddings.length >= COUPLE_WEDDING_LIMIT) {
+      setOpen(false);
+      showToast(
+        `You can have up to ${COUPLE_WEDDING_LIMIT} wedding websites. Open one from My templates to keep editing it.`,
+        "error"
+      );
+      return;
+    }
+    goToStudio(templateId);
+  };
+
+  // My templates are edited; anything opened from the Library is always "Get access"
+  const action =
+    openedFrom === "my"
+      ? {
+          // An expired site opens read-only in the studio
+          label: selectedWedding?.entitlementStatus === "expired" ? "View website" : "Edit template",
+          onClick: () => selected && goToStudio(selected.template.id, selectedWeddingId ?? undefined),
+        }
+      : { label: "Get access", onClick: getAccess };
 
   return (
     <div>
@@ -161,8 +256,10 @@ export default function DashboardTemplatesPage() {
               <LibraryCard
                 key={item.wedding.id}
                 template={item.template}
+                weddingName={item.wedding.coupleDisplayNames}
+                expired={item.wedding.entitlementStatus === "expired"}
                 status={item.wedding.publishStatus === "published" ? "live" : "draft"}
-                onOpen={() => openPanel(item)}
+                onOpen={() => openPanel(item, "my", item.wedding.id)}
               />
             ))}
           </div>
@@ -193,7 +290,7 @@ export default function DashboardTemplatesPage() {
             </p>
           ) : (
             library.templates.map((item) => (
-              <LibraryCard key={item.template.id} template={item.template} onOpen={() => openPanel(item)} />
+              <LibraryCard key={item.template.id} template={item.template} onOpen={() => openPanel(item, "library")} />
             ))
           )}
         </div>
@@ -209,9 +306,65 @@ export default function DashboardTemplatesPage() {
           previewUrl={`/preview/${selected.template.slug}`}
           features={selected.template.features}
           exclusiveFeatures={selected.template.exclusiveFeatures}
-          action={action}
+          description={selected.template.description}
+          highlights={templateHighlights(selected.template)}
+          action={{ ...action, disabled: unpublishing || archiving }}
+          secondaryActions={
+            openedFrom === "my" && selectedWedding
+              ? [
+                  // An expired plan turns template changes off
+                  ...(selectedWedding.entitlementStatus !== "expired"
+                    ? [
+                        {
+                          label: "Change template",
+                          tone: "neutral" as const,
+                          onClick: () => setChanging(selectedWedding),
+                          disabled: unpublishing || archiving,
+                        },
+                      ]
+                    : []),
+                  {
+                    label: "Duplicate",
+                    tone: "neutral" as const,
+                    onClick: () => setDuplicating(selectedWedding),
+                    disabled: unpublishing || archiving,
+                  },
+                  ...(isLive
+                    ? [{ label: unpublishing ? "Unpublishing…" : "Unpublish", onClick: unpublish, disabled: unpublishing || archiving }]
+                    : []),
+                  { label: archiving ? "Deleting…" : "Delete website", onClick: archive, disabled: unpublishing || archiving },
+                ]
+              : []
+          }
         />
       )}
+
+      {changing && (
+        <ChangeTemplateDialog
+          wedding={changing}
+          onClose={() => setChanging(null)}
+          onChanged={(moved) => {
+            setChanging(null);
+            // Straight into the studio on the new design
+            goToStudio(moved.templateId, moved.id);
+          }}
+        />
+      )}
+
+      {duplicating && (
+        <DuplicateWeddingDialog
+          wedding={duplicating}
+          atLimit={isCouple && weddings.length >= COUPLE_WEDDING_LIMIT}
+          onClose={() => setDuplicating(null)}
+          onDuplicated={(copy) => {
+            setDuplicating(null);
+            // Into the studio to fill in the new draft
+            goToStudio(copy.templateId, copy.id);
+          }}
+        />
+      )}
+
+      <TemplateToast message={toast} tone={toastTone} onClose={() => setToast("")} />
     </div>
   );
 }

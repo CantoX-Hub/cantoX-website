@@ -217,7 +217,8 @@ export const api = createApi({
 
     checkWeddingSlug: build.query<SlugAvailability, string>({
       query: (slug) => ({ url: "/weddings/slug-availability", params: { slug } }),
-      transformResponse: unwrap<SlugAvailability>,
+      // The docs show this one without the usual { data } wrapper: accept both
+      transformResponse: (r: SlugAvailability | { data: SlugAvailability }) => ("data" in r ? r.data : r),
     }),
 
     /** Guests' view of a published site */
