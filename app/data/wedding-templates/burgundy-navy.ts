@@ -1,5 +1,6 @@
 import type { TemplateDefinition } from "@/app/types/wedding.types";
 import {
+  ABOUT_FIELD,
   colorControl,
   essentialsSection,
   fontControl,
@@ -21,13 +22,13 @@ export const burgundyNavy: TemplateDefinition = {
   tier: "Premium",
   rating: 3,
   layout: "website",
-  thumbnail: "/template6.png",
+  thumbnail: "/templates/burgundy-navy/thumb.jpg",
   desktopBanner: `${B}/hero.jpg`,
   mobileBanner: `${B}/hero.jpg`,
   features: [],
   exclusiveFeatures: PREMIUM_FEATURES,
   sections: [
-    essentialsSection([HASHTAG_FIELD]),
+    essentialsSection([HASHTAG_FIELD, ABOUT_FIELD]),
     { kind: "styling", id: "styling", label: "Styling", logo: true },
     {
       kind: "story",

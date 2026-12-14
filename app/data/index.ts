@@ -22,6 +22,7 @@ export const templates: Template[] = [
     image: "/template2.png",
     category: "Free",
     rating: 3,
+    previewUrl: "/preview/ivory-green",
   },
   {
     id: 3,
