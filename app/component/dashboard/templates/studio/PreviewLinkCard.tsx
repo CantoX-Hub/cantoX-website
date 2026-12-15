@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink, RefreshCw } from "lucide-react";
+import { useConfirm } from "@/app/component/common/ConfirmProvider";
 import { useRegenerateWeddingPreviewLinkMutation } from "@/app/services/api";
 import { LOCK_COPY, lockFromError, type WeddingLock } from "@/app/lib/wedding-access";
 import { getErrorMessage } from "@/app/services/baseQuery";
@@ -32,6 +33,7 @@ export default function PreviewLinkCard({
   onLocked?: (lock: WeddingLock) => void;
   onMessage: (text: string, tone?: "ok" | "error") => void;
 }) {
+  const confirm = useConfirm();
   const [regenerate, { isLoading }] = useRegenerateWeddingPreviewLinkMutation();
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
@@ -56,7 +58,14 @@ export default function PreviewLinkCard({
 
   const reset = async () => {
     if (!wedding || isLoading) return;
-    if (token && !window.confirm("Reset the preview link? Anyone with the old link won't be able to open it any more.")) return;
+    if (token) {
+      const ok = await confirm({
+        title: "Reset preview link",
+        message: "Anyone with the old link won't be able to open it any more.",
+        confirmLabel: "Reset link",
+      });
+      if (!ok) return;
+    }
     try {
       onUpdated(await regenerate(wedding.id).unwrap());
       onMessage(token ? "New preview link ready. The old one no longer works." : "Preview link ready");

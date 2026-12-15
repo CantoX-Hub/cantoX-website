@@ -116,8 +116,11 @@ export interface PreviewPanelAction {
   href?: string;
   onClick?: () => void;
   disabled?: boolean;
-  /** Secondary buttons only: red for destructive actions (the default) */
-  tone?: "danger" | "neutral";
+  /**
+   * Main button: "primary" is always gold; otherwise only Premium templates get gold.
+   * Secondary buttons: red for destructive actions (the default), or "neutral".
+   */
+  tone?: "primary" | "danger" | "neutral";
 }
 
 export interface TemplatePreviewPanelProps {
@@ -182,8 +185,8 @@ export function TemplatePreviewPanel({
   const isPremium = tier === "Premium";
   const featureList = isPremium ? exclusiveFeatures : features;
   const actionClass = `mt-7 flex h-[42px] w-full items-center justify-center rounded-[3px] text-[14px] font-semibold transition-colors ${
-    isPremium
-      ? "bg-[#C9933A] text-white hover:bg-[#B78628]"
+    isPremium || action.tone === "primary"
+      ? "bg-[#C99532] text-white hover:bg-[#B78628]"
       : "bg-[#F1F5F9] text-[#171A20] hover:bg-[#E7EBEF]"
   }`;
 

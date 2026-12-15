@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useConfirm } from "@/app/component/common/ConfirmProvider";
 import ChangeTemplateDialog from "@/app/component/dashboard/templates/ChangeTemplateDialog";
 import DuplicateWeddingDialog from "@/app/component/dashboard/templates/DuplicateWeddingDialog";
 import LibraryCard, { LibraryCardSkeleton } from "@/app/component/dashboard/templates/LibraryCard";
@@ -31,6 +32,7 @@ const TIER_FILTERS: TierFilter[] = ["All", "Free", "Premium"];
 
 export default function DashboardTemplatesPage() {
   const router = useRouter();
+  const confirm = useConfirm();
   const [tab, setTab] = useState<MainTab>("my");
   const [tier, setTier] = useState<TierFilter>("All");
   const [selected, setSelected] = useState<LibraryTemplate | null>(null);
@@ -86,7 +88,12 @@ export default function DashboardTemplatesPage() {
 
   const unpublish = async () => {
     if (!selectedWedding || unpublishing) return;
-    if (!window.confirm("Unpublish your site? Guests won't be able to open it until you go live again.")) return;
+    const ok = await confirm({
+      title: "Unpublish site",
+      message: "Guests won't be able to open your site until you go live again.",
+      confirmLabel: "Unpublish",
+    });
+    if (!ok) return;
     try {
       await unpublishWedding(selectedWedding.id).unwrap();
       showToast("Your site is offline and saved as a draft");
@@ -100,12 +107,15 @@ export default function DashboardTemplatesPage() {
   const archive = async () => {
     if (!selectedWedding || archiving) return;
     const name = selectedWedding.coupleDisplayNames?.trim();
-    const ok = window.confirm(
-      `Delete ${name ? `${name}'s` : "this"} wedding website?` +
+    const ok = await confirm({
+      title: "Delete website",
+      message:
+        `Are you sure you want to delete ${name ? `${name}'s` : "this"} wedding website?` +
         (selectedWedding.publishStatus === "published" ? " It's live now and guests will no longer be able to open it." : "") +
         (isCouple ? " This frees up one of your website slots." : "") +
-        " This can't be undone from the dashboard."
-    );
+        " This can't be undone from the dashboard.",
+      confirmLabel: "Delete website",
+    });
     if (!ok) return;
     try {
       await archiveWedding(selectedWedding.id).unwrap();
@@ -161,7 +171,7 @@ export default function DashboardTemplatesPage() {
           label: selectedWedding?.entitlementStatus === "expired" ? "View website" : "Edit template",
           onClick: () => selected && goToStudio(selected.template.id, selectedWeddingId ?? undefined),
         }
-      : { label: "Get access", onClick: getAccess };
+      : { label: "Get access", onClick: getAccess, tone: "primary" as const };
 
   return (
     <div>
