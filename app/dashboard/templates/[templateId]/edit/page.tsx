@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, Monitor, Smartphone } from "lucide-react";
+import { useConfirm } from "@/app/component/common/ConfirmProvider";
 import TemplateToast from "@/app/component/templates/TemplateToast";
 import EditorSections from "@/app/component/dashboard/templates/studio/EditorSections";
 import GoLiveModal from "@/app/component/dashboard/templates/studio/GoLiveModal";
@@ -195,6 +196,7 @@ function Studio({ template, wedding: loaded }: { template: TemplateDefinition; w
   }, [loaded]);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [createWedding] = useCreateWeddingMutation();
+  const confirm = useConfirm();
   const [updateWedding] = useUpdateWeddingMutation();
   const [publishWedding] = usePublishWeddingMutation();
   const [unpublishWedding, { isLoading: unpublishing }] = useUnpublishWeddingMutation();
@@ -363,7 +365,7 @@ function Studio({ template, wedding: loaded }: { template: TemplateDefinition; w
       let saved = wedding
         ? await updateWedding({
             id: wedding.id,
-            input: { ...contentToWeddingInput(content), ...slugPatch, ...style },
+            input: { ...contentToWeddingInput(content, { savedLogo: wedding.logo }), ...slugPatch, ...style },
           }).unwrap()
         : await createWedding({
             templateId: template.id,
@@ -404,7 +406,12 @@ function Studio({ template, wedding: loaded }: { template: TemplateDefinition; w
   // Takes the site offline; the content stays saved as a draft
   const unpublish = async () => {
     if (!wedding || unpublishing || saving) return;
-    if (!window.confirm("Unpublish your site? Guests won't be able to open it until you go live again.")) return;
+    const ok = await confirm({
+      title: "Unpublish site",
+      message: "Guests won't be able to open your site until you go live again.",
+      confirmLabel: "Unpublish",
+    });
+    if (!ok) return;
     try {
       setWedding(await unpublishWedding(wedding.id).unwrap());
       showToast("Your site is offline and saved as a draft");
@@ -418,8 +425,16 @@ function Studio({ template, wedding: loaded }: { template: TemplateDefinition; w
     }
   };
 
-  const leave = () => {
-    if (dirty && !window.confirm("You have unsaved changes. Leave without saving?")) return;
+  const leave = async () => {
+    if (dirty) {
+      const ok = await confirm({
+        title: "Unsaved changes",
+        message: "You have unsaved changes. Leave without saving?",
+        confirmLabel: "Leave",
+        cancelLabel: "Keep editing",
+      });
+      if (!ok) return;
+    }
     router.push("/dashboard/templates");
   };
 

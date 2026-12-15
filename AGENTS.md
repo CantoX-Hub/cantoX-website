@@ -38,7 +38,7 @@ Copy `.env.example` to `.env.local`; never commit it or print its values. `next.
 ## UI and copy
 
 - Tailwind with the existing colours (gold `#C9933A`, ink `#11151D`, muted `#6B7280`, error `#E5484D`). No new UI libraries.
-- Every async action: loading state, disabled button, clear error. Confirm destructive actions and say what will happen.
+- Every async action: loading state, disabled button, clear error. Confirm destructive actions and say what will happen, using `useConfirm()` (`app/component/common/ConfirmProvider.tsx`), never `window.confirm` or `alert`.
 - Remote images in `next/image` need `unoptimized`.
 - Copy is plain and warm, and speaks to the couple as "you". Never show internal terms (slug, entitlement, token, 403); say "web address", "plan", "link". Errors say what to do next.
 

@@ -61,8 +61,12 @@ export function weddingToContent(wedding: ApiWedding, design: TemplateDefinition
  * The editor's content → the POST/PATCH body.
  * Empty text is sent as "" so a cleared field is cleared on the backend; date and time are
  * only sent when filled, since the backend checks their format. On create, empties are left out.
+ * The logo must be a URL, so an empty one is left out unless it's removing `savedLogo`.
  */
-export function contentToWeddingInput(content: WeddingContent, { forCreate = false } = {}): WeddingContentInput {
+export function contentToWeddingInput(
+  content: WeddingContent,
+  { forCreate = false, savedLogo }: { forCreate?: boolean; savedLogo?: string | null } = {}
+): WeddingContentInput {
   const groom = text(content.partner1);
   const bride = text(content.partner2);
   const story = content.story ?? {};
@@ -74,7 +78,6 @@ export function contentToWeddingInput(content: WeddingContent, { forCreate = fal
     weddingLocation: text(content.venue),
     hashtag: text(content.hashtag),
     aboutText: text(content.aboutText),
-    logo: text(content.logo),
     story: text(story.intro),
     whereItBegan: text(story.whereItBegan),
     firstDate: text(story.firstDate),
@@ -85,6 +88,8 @@ export function contentToWeddingInput(content: WeddingContent, { forCreate = fal
       .filter((c) => c.name || c.phone),
     gallery: [...(content.gallery?.loveStory ?? []), ...(content.gallery?.lens ?? [])].filter(Boolean),
   };
+  const logo = text(content.logo);
+  if (logo || savedLogo) input.logo = logo;
   if (text(content.weddingDate)) input.weddingDate = text(content.weddingDate);
   if (text(content.ceremonyTime)) input.weddingTime = text(content.ceremonyTime);
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Provider } from "react-redux";
 import { Toaster } from "react-hot-toast";
+import ConfirmProvider from "@/app/component/common/ConfirmProvider";
 import { makeStore } from "@/app/store/store";
 import { hydrateOnboarding } from "@/app/store/onboardingSlice";
 import { hydrateUser } from "@/app/store/authSlice";
@@ -41,7 +42,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <Provider store={store}>
-      {children}
+      <ConfirmProvider>{children}</ConfirmProvider>
       <Toaster
         position="top-center"
         toastOptions={{
