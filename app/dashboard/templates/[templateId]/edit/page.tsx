@@ -64,8 +64,7 @@ export default function StudioPage({
   const wedding = useMemo(() => {
     const all = weddingsQuery.data ?? [];
     if (weddingId) return all.find((w) => w.id === weddingId) ?? null;
-    // Old links without ?wedding: a couple keeps editing their site on this template instead of
-    // starting a second one. Planners always get a new wedding here.
+    // Old links without ?wedding: a couple keeps editing their site on this template
     if (role === "couple") {
       return (
         all
@@ -76,8 +75,7 @@ export default function StudioPage({
     return null;
   }, [weddingsQuery.data, weddingId, role, params.templateId]);
 
-  // The wedding is on another template (changed elsewhere, or an old link): once the list is
-  // fresh, move to that template's studio
+  // The wedding is on another template: once the list is
   const router = useRouter();
   const movedTo = wedding && !weddingsQuery.isFetching && wedding.templateId !== params.templateId ? wedding : null;
   useEffect(() => {
@@ -360,12 +358,11 @@ function Studio({ template, wedding: loaded }: { template: TemplateDefinition; w
     let step: "save" | "publish" = "save";
     try {
       // 1. Content, banners and style in one request. The first save creates the draft,
-      //    which puts it in My templates.
       const style = styleInput(template.customizationSchema, overrides, wedding);
       let saved = wedding
         ? await updateWedding({
             id: wedding.id,
-            input: { ...contentToWeddingInput(content, { savedLogo: wedding.logo }), ...slugPatch, ...style },
+            input: { ...contentToWeddingInput(content), ...slugPatch, ...style },
           }).unwrap()
         : await createWedding({
             templateId: template.id,
@@ -393,7 +390,12 @@ function Studio({ template, wedding: loaded }: { template: TemplateDefinition; w
       }
 
       if (goLive) setLiveUrl(`${window.location.origin}/wedding/${saved.slug}`);
-      else showToast("Draft saved");
+      // The backend can't clear a logo yet, so put a removed one back rather than pretend it's gone
+      const keptLogo = !content.logo?.trim() && saved.logo;
+      if (keptLogo) {
+        setContent((c) => (c.logo ? c : { ...c, logo: keptLogo }));
+        showToast("Your other changes are saved, but we can't remove your logo yet. You can upload a new one to replace it.", "error");
+      } else if (!goLive) showToast("Draft saved");
     } catch (e) {
       handleLockError(e);
       if (getErrorCode(e) === "SLUG_TAKEN") showSlugError("That web address is already taken. Try another one.");

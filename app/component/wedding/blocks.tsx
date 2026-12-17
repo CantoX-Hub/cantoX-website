@@ -99,6 +99,34 @@ export function MapPicture({ address, className = "" }: { address: string; class
   );
 }
 
+/**
+ * Live Google map of the venue, found by its address. Google's own controls (directions, zoom,
+ * full screen) come with it, and it needs no API key.
+ */
+export function GoogleMap({ address, className = "" }: { address: string; className?: string }) {
+  // In the editor the address changes with every key press: wait for a pause before reloading the map
+  const [query, setQuery] = useState(address);
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(address), 800);
+    return () => clearTimeout(timer);
+  }, [address]);
+
+  return (
+    <div className={`relative w-full overflow-hidden bg-[#E5E3DF] ${className}`}>
+      <iframe
+        // A new frame per address, so the map never adds steps to the browser's back button
+        key={query}
+        src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=15&output=embed`}
+        title={`Map to ${query}`}
+        loading="lazy"
+        allowFullScreen
+        referrerPolicy="no-referrer-when-downgrade"
+        className="absolute inset-0 h-full w-full border-0"
+      />
+    </div>
+  );
+}
+
 /** Two columns on phones, four on desktop; the third row mixes tall tiles as in the design */
 export function PhotoGrid({ photos }: { photos: string[] }) {
   return (
@@ -176,7 +204,7 @@ function WishCard({ item, onGift }: { item: ListItem; onGift?: () => void }) {
   );
 }
 
-function CashGift({ gift }: { gift: GiftEntry }) {
+export function CashGift({ gift }: { gift: GiftEntry }) {
   return (
     <div
       id="cash-gift"

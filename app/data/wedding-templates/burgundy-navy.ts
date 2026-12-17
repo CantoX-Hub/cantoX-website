@@ -1,4 +1,5 @@
 import type { TemplateDefinition } from "@/app/types/wedding.types";
+import { SAMPLE_LENS } from "./lists";
 import {
   ABOUT_FIELD,
   colorControl,
@@ -37,8 +38,8 @@ export const burgundyNavy: TemplateDefinition = {
       blocks: [
         { key: "intro", label: "Tell your story" },
         { key: "whereItBegan", label: "Where it began" },
-        { key: "firstDate", label: "First date" },
-        { key: "proposal", label: "The proposal" },
+        { key: "firstDate", label: "First Date" },
+        { key: "proposal", label: "The Proposal" },
       ],
     },
     { kind: "contacts", id: "contacts", label: "Contacts", count: 3, required: false },
@@ -48,7 +49,7 @@ export const burgundyNavy: TemplateDefinition = {
       label: "Gallery",
       heroBanner: true,
       loveStory: 3,
-      lens: 12,
+      lens: 13,
     },
   ],
   customizationSchema: {
@@ -69,7 +70,7 @@ export const burgundyNavy: TemplateDefinition = {
       heroTint: "#1A1015",
       heroText: "#FFFFFF",
       headingFont: "sourceSerif",
-      scriptFont: "pinyon",
+      scriptFont: "arizonia",
       bodyFont: "lato",
       heroBanner: `${B}/hero.jpg`,
     },
@@ -79,8 +80,7 @@ export const burgundyNavy: TemplateDefinition = {
     partner2: "Jamie",
     weddingDate: "2027-05-21",
     ceremonyTime: "13:00",
-    venue: "Premier Banqueting Suites",
-    venueAddress: "Victoria Island, Lagos",
+    venue: "Giwa Barracks, 2 Kingsway Rd, Ikoyi, Lagos",
     hashtag: "#jjstory27",
     story: {
       intro:
@@ -99,10 +99,11 @@ export const burgundyNavy: TemplateDefinition = {
     ],
     gallery: {
       loveStory: [`${B}/lens-1.webp`, `${B}/lens-6.webp`, `${B}/lens-3.webp`],
-      lens: Array.from({ length: 12 }, (_, i) => `${B}/lens-${i + 1}.webp`),
+      lens: SAMPLE_LENS,
     },
-    addons: { uber: true, bolt: true, indrive: true },
+  },
+  browseOnly: {
+    colourScheme: "Chocolate Brown\nChampagne Gold\nBurnt Orange",
+    gifts: [{ label: "Opay MFB", value: "0123456789", note: "Joan & Jamie" }],
   },
 };
-
-export const BURGUNDY_MAP_IMAGE = `${B}/map.png`;

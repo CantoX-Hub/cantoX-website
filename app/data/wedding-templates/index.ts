@@ -30,4 +30,3 @@ export const getTemplateById = (id: string) =>
 export const getTemplateBySlug = (slug: string) =>
   weddingTemplates.find((template) => template.slug === slug);
 
-export { BURGUNDY_MAP_IMAGE } from "./burgundy-navy";

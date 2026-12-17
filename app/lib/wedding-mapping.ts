@@ -1,15 +1,5 @@
 /**
  * The editor's content (WeddingContent) ↔ the wedding's columns on the backend.
- *
- *   partner1 / partner2          ↔ groom / bride (+ coupleDisplayNames "Groom & Bride")
- *   weddingDate, ceremonyTime    ↔ weddingDate, weddingTime
- *   venue ("Venue & address")    ↔ weddingLocation
- *   hashtag (also the tagline)   ↔ hashtag
- *   aboutText (welcome message)  ↔ aboutText
- *   logo                         ↔ logo
- *   story.intro / whereItBegan / firstDate / proposal ↔ story / whereItBegan / firstDate / theProposal
- *   contacts                     ↔ contactInfo
- *   gallery.loveStory + lens     ↔ gallery (love-story photos first, then the rest)
  */
 import type { ApiWedding, WeddingContentInput } from "@/app/types/wedding-api.types";
 import type { TemplateDefinition, WeddingContent } from "@/app/types/wedding.types";
@@ -17,10 +7,8 @@ import { hasSection } from "./wedding-utils";
 
 const text = (value: string | null | undefined) => value?.trim() ?? "";
 
-/** "2026-12-15T00:00:00.000Z" or "2026-12-15" → "2026-12-15" */
 const dateOnly = (value: string | null | undefined) => (value ? value.slice(0, 10) : "");
 
-/** "1970-01-01T14:00:00.000Z", "14:00:00" or "14:00" → "14:00" */
 function timeOnly(value: string | null | undefined): string {
   if (!value) return "";
   const match = value.match(/(?:T|^)(\d{2}:\d{2})/);
@@ -61,12 +49,9 @@ export function weddingToContent(wedding: ApiWedding, design: TemplateDefinition
  * The editor's content → the POST/PATCH body.
  * Empty text is sent as "" so a cleared field is cleared on the backend; date and time are
  * only sent when filled, since the backend checks their format. On create, empties are left out.
- * The logo must be a URL, so an empty one is left out unless it's removing `savedLogo`.
+ * The logo is also only sent when filled: the backend only takes a URL, so it can be replaced but not cleared.
  */
-export function contentToWeddingInput(
-  content: WeddingContent,
-  { forCreate = false, savedLogo }: { forCreate?: boolean; savedLogo?: string | null } = {}
-): WeddingContentInput {
+export function contentToWeddingInput(content: WeddingContent, { forCreate = false } = {}): WeddingContentInput {
   const groom = text(content.partner1);
   const bride = text(content.partner2);
   const story = content.story ?? {};
@@ -82,14 +67,12 @@ export function contentToWeddingInput(
     whereItBegan: text(story.whereItBegan),
     firstDate: text(story.firstDate),
     theProposal: text(story.proposal),
-    // A contact is kept once it has a name or a phone number
     contactInfo: (content.contacts ?? [])
       .map((c) => ({ name: text(c.name), phone: text(c.phone) }))
       .filter((c) => c.name || c.phone),
     gallery: [...(content.gallery?.loveStory ?? []), ...(content.gallery?.lens ?? [])].filter(Boolean),
   };
-  const logo = text(content.logo);
-  if (logo || savedLogo) input.logo = logo;
+  if (text(content.logo)) input.logo = text(content.logo);
   if (text(content.weddingDate)) input.weddingDate = text(content.weddingDate);
   if (text(content.ceremonyTime)) input.weddingTime = text(content.ceremonyTime);
 
