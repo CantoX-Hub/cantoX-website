@@ -157,6 +157,9 @@ export function resolveContent(
     }
   }
 
+  // No content at all: someone is browsing the template
+  if (placeholders && !content) Object.assign(out, template.browseOnly);
+
   return out;
 }
 

@@ -1,44 +1,56 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy } from "lucide-react";
-import { BURGUNDY_MAP_IMAGE } from "@/app/data/wedding-templates";
-import { useMediaQuery } from "@/app/lib/use-media-query";
-import {
-  ceremonyDateTime,
-  coupleNames,
-  formatLongDate,
-  formatTime,
-  hasSection,
-} from "@/app/lib/wedding-utils";
-import type {
-  TemplateDefinition,
-  ThemeValues,
-  WeddingContent,
-} from "@/app/types/wedding.types";
-import { useCountdown } from "./blocks";
-import { FillImage, HeroImage, headingFont } from "./ThemeScope";
+import { ExternalLink } from "lucide-react";
+import { ceremonyDateTime, coupleNames, formatTime, hasSection, parseLocalDate } from "@/app/lib/wedding-utils";
+import type { TemplateDefinition, ThemeValues, WeddingContent } from "@/app/types/wedding.types";
+import { CashGift, CopyButton, countdownUnits, filled, fluid, GoogleMap, mapsSearch, MenuDialog, scrollToId, useCountdown } from "./blocks";
+import { FillImage, headingFont, HeroImage, scriptFont } from "./ThemeScope";
 
-/** Sections (story, gallery, contacts, ride links) render only when filled in */
+/** Sections render only when filled in */
 
-const filled = (value?: string) => !!value && value.trim() !== "";
+interface NavItem {
+  id: string;
+  label: string;
+  /** Wording in the phone menu, when it differs */
+  menuLabel?: string;
+  /** In the phone menu only */
+  menuOnly?: boolean;
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
-const jump = (id: string) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-
 /** The design's deep brand colour (#3C1016) is the primary at 35% over black, so it follows a recolour */
-const dark = () => "color-mix(in srgb, var(--c-primary) 35%, black)";
+const DARK = "color-mix(in srgb, var(--c-primary) 35%, black)";
+/** Body copy: the deep colour, softened */
+const SOFT = `color-mix(in srgb, ${DARK} 78%, var(--c-secondary))`;
+const CHARCOAL = "#2A2829";
+const NAV_FONT = { fontFamily: "var(--ff-league-spartan), var(--f-body)" } as const;
 
-function Eyebrow({ children }: { children: string }) {
+/** Part of the design, not the couple's own words */
+const PROMISE = [
+  "“Two souls, one direction",
+  "What God joins, love holds.",
+  "Every heartbeat, a promise.",
+  "Not the end of searching.",
+  "But the start of forever”",
+];
+
+/** "September 12, 2026" */
+const shortDate = (iso: string) =>
+  parseLocalDate(iso)?.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) ?? "";
+
+function Eyebrow({ children, light = false }: { children: string; light?: boolean }) {
   return (
     <p
-      className="flex items-center justify-center gap-3 text-[12px] uppercase tracking-[0.3em] md:text-[13px]"
-      style={{ color: "var(--c-primary)", fontFamily: "var(--f-body)" }}
+      className="flex items-center justify-center gap-3 text-[11px] uppercase tracking-[0.3em] md:text-[12px]"
+      style={{
+        color: light ? "color-mix(in srgb, var(--c-primary) 60%, white)" : "var(--c-primary)",
+        fontFamily: "var(--f-body)",
+      }}
     >
-      <span className="h-px w-6 bg-current opacity-60" />
+      <span className="h-px w-7 bg-current md:w-9" />
       {children}
-      <span className="h-px w-6 bg-current opacity-60" />
+      <span className="h-px w-7 bg-current md:w-9" />
     </p>
   );
 }
@@ -46,11 +58,36 @@ function Eyebrow({ children }: { children: string }) {
 function SectionTitle({ children, light = false }: { children: string; light?: boolean }) {
   return (
     <h2
-      style={{ ...headingFont, color: light ? "#fff" : dark() }}
-      className="mt-3 text-center text-[34px] font-light md:text-[50px]"
+      style={{ ...headingFont, color: light ? "#fff" : DARK }}
+      className="mt-2 text-center text-[26px] font-light leading-tight md:mt-4 md:text-[50px]"
     >
       {children}
     </h2>
+  );
+}
+
+/** Phones repeat this rhythm: a tall photo beside two short ones, then two pairs of tall ones, then the first again */
+const PHONE_PATTERN = ["tall", "short", "short", "tall", "tall", "tall", "tall", "tall", "short", "short"] as const;
+
+/** Four columns on desktop, where a 13-photo gallery ends on three double-height photos as in the design */
+function Lens({ photos }: { photos: string[] }) {
+  return (
+    <div className="mt-8 grid auto-rows-[29vw] grid-cols-2 gap-2.5 md:mt-20 md:auto-rows-[min(24.4vw,351px)] md:grid-cols-4 md:gap-6">
+      {photos.map((src, i) => {
+        const tall = PHONE_PATTERN[i % PHONE_PATTERN.length] === "tall";
+        const tallOnDesktop = photos.length >= 13 && [8, 10, 11].includes(i);
+        return (
+          <div
+            key={`${i}-${src.slice(-24)}`}
+            className={`relative overflow-hidden rounded-[10px] ${tall ? "row-span-2" : ""} ${
+              tallOnDesktop ? "md:row-span-2" : "md:row-span-1"
+            }`}
+          >
+            <FillImage src={src} alt={`Gallery photo ${i + 1}`} className="object-cover object-[50%_25%]" />
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -63,129 +100,120 @@ export default function WebsiteLayout({
   content: WeddingContent;
   theme: ThemeValues;
 }) {
-  const [copied, setCopied] = useState(false);
-  const galleryColumns = useMediaQuery("(min-width: 768px)") ? 4 : 2;
   const countdown = useCountdown(ceremonyDateTime(content));
+  const names = coupleNames(content);
 
-  const storySpec = hasSection(template, "story");
+  const storyBlocks = hasSection(template, "story")?.blocks ?? [];
   const storyText = (key: string) => content.story?.[key] ?? "";
-  const storyBlocks = storySpec?.blocks ?? [];
   const intro = storyBlocks[0] ? storyText(storyBlocks[0].key) : "";
-  const rows = storyBlocks.slice(1);
   const loveStory = content.gallery?.loveStory ?? [];
+  const rows = storyBlocks
+    .slice(1)
+    .map((block, i) => ({ ...block, text: storyText(block.key), photo: loveStory[i] }))
+    .filter((row) => filled(row.text) || row.photo);
+  const hasStory = filled(intro) || rows.length > 0;
+
   const lens = (content.gallery?.lens ?? []).filter(Boolean);
   const contacts = (content.contacts ?? []).filter((c) => filled(c.name) || filled(c.phone));
-  const addons = content.addons ?? {};
-  const hasStory = storyBlocks.some((b) => filled(storyText(b.key)));
-
+  const gift = content.gifts?.find((g) => filled(g.value));
   const address = [content.venue, content.venueAddress].filter(filled).join(", ");
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
-  const rideLinks = [
-    {
-      key: "uber",
-      label: "Uber",
-      href: `https://m.uber.com/ul/?action=setPickup&dropoff[formatted_address]=${encodeURIComponent(address)}`,
-      bg: "#000",
-      fg: "#fff",
-    },
-    { key: "bolt", label: "Bolt", href: "https://bolt.eu/", bg: "#34D186", fg: "#0b2e1d" },
-    { key: "indrive", label: "Indrive", href: "https://indrive.com/", bg: "#C1F11D", fg: "#1f2a00" },
-  ].filter((ride) => addons[ride.key]);
+  // The design pairs the promise with the eighth gallery photo
+  const promisePhoto = content.gallery?.lens?.[7] || lens[lens.length - 1] || loveStory.find(Boolean);
+
+  const details = [
+    { label: "Date", value: shortDate(content.weddingDate) },
+    { label: "Time", value: formatTime(content.ceremonyTime) },
+    filled(content.colourScheme)
+      ? { label: "Color of the day", value: content.colourScheme as string }
+      : { label: "Venue", value: content.venue },
+  ].filter((d) => filled(d.value));
 
   const nav = [
-    hasStory && { id: "story", label: "Story" },
-    { id: "details", label: "Details" },
-    { id: "venue", label: "Venue" },
-    lens.length > 0 && { id: "gallery", label: "Gallery" },
-    contacts.length > 0 && { id: "contact", label: "Contact" },
-  ].filter(Boolean) as { id: string; label: string }[];
-
-  const copyAddress = async () => {
-    try {
-      await navigator.clipboard.writeText(address);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard blocked
-    }
-  };
+    { id: "welcome", label: "Welcome", menuOnly: true },
+    hasStory && { id: "story", label: "Story", menuLabel: "Our Story" },
+    details.length > 0 && { id: "details", label: "Details", menuLabel: "Schedule" },
+    filled(address) && { id: "venue", label: "Getting There", menuOnly: true },
+    lens.length > 0 && { id: "gallery", label: "Gallery", menuLabel: "Moments" },
+    gift && { id: "cash-gift", label: "Cash Gift" },
+    contacts.length > 0 && { id: "contact", label: "Contact", menuOnly: true },
+    { id: "promise", label: "Our Promise" },
+  ].filter(Boolean) as NavItem[];
 
   return (
-    <main style={{ background: "var(--c-secondary)", color: dark() }}>
-      {/* Hero */}
+    // globals.css sets a font on every <p>; inherit the template's instead
+    <main className="[&_p]:[font-family:inherit]" style={{ background: "var(--c-secondary)", color: DARK }}>
+      {/* Hero: on phones the names sit above the photo; on desktop the photo fills it */}
       <section
-        className="relative flex min-h-[640px] flex-col text-white md:min-h-[720px]"
+        id="welcome"
+        className="relative flex min-h-[732px] flex-col overflow-hidden text-white md:min-h-[clamp(860px,71vw,1024px)]"
         style={{ background: "var(--c-hero-tint)" }}
       >
-        <HeroImage theme={theme} className="object-cover object-[50%_20%]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/10 to-black/60" />
+        <div className="absolute inset-x-0 bottom-0 h-[62%] [mask-image:linear-gradient(to_bottom,transparent,black_28%)] md:h-full md:[mask-image:none]">
+          <HeroImage theme={theme} className="object-cover object-[50%_20%]" />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/10 to-black/30 md:from-black/35 md:via-black/25 md:to-black/55" />
 
-        <nav
-          aria-label="Sections"
-          className="relative z-10 flex items-center justify-center gap-5 overflow-x-auto px-4 py-4 text-[13px] md:gap-9 md:text-[14px]"
-          style={{ background: "color-mix(in srgb, var(--c-primary) 78%, transparent)" }}
+        <header
+          className="relative z-10 flex min-h-[44px] items-center justify-between gap-6 pl-4 pr-1 shadow-[0_4px_10px_rgba(0,0,0,0.35)] md:min-h-[77px] md:px-[52px]"
+          style={{ background: "color-mix(in srgb, color-mix(in srgb, var(--c-primary) 75%, black) 80%, transparent)" }}
         >
-          {content.logo && (
-            <span className="relative mr-2 hidden h-7 w-20 shrink-0 md:block">
-              <FillImage src={content.logo} alt="Logo" className="object-contain" />
-            </span>
-          )}
-          {nav.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => jump(item.id)}
-              className="shrink-0 transition-opacity hover:opacity-70"
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+          <span className="relative h-8 w-24 shrink-0 md:h-11 md:w-32">
+            {content.logo && <FillImage src={content.logo} alt="Logo" className="object-contain object-left" />}
+          </span>
+          <nav aria-label="Sections" className="hidden items-center gap-8 text-[18px] md:flex lg:gap-12 lg:text-[22px]" style={NAV_FONT}>
+            {nav
+              .filter((item) => !item.menuOnly)
+              .map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => scrollToId(item.id)}
+                  className="shrink-0 border-b border-transparent pb-0.5 transition-colors hover:border-white"
+                >
+                  {item.label}
+                </button>
+              ))}
+          </nav>
+          <MenuDialog
+            items={nav.map((item) => ({ id: item.id, label: item.menuLabel ?? item.label }))}
+            highlight="color-mix(in srgb, var(--c-primary) 78%, black)"
+          />
+        </header>
 
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-end px-4 pb-12 text-center md:pb-16">
-          <h1
-            style={headingFont}
-            className="mb-8 text-[40px] font-light leading-tight md:text-[64px]"
-          >
-            {coupleNames(content)}
+        <div className="relative z-10 flex flex-col items-center px-4 pt-10 text-center md:flex-1 md:justify-end md:pb-20 md:pt-16 xl:pb-[150px]">
+          {/* The desktop design leaves the faces clear and shows the names in the closing band */}
+          <h1 style={headingFont} className="mb-9 break-words text-[clamp(32px,10.5vw,48px)] leading-tight md:sr-only">
+            {names}
           </h1>
 
-          <div className="grid w-full max-w-[560px] grid-cols-4 gap-2 md:gap-3">
-            {(
-              [
-                ["Days", countdown.days],
-                ["Hours", countdown.hours],
-                ["Minutes", countdown.minutes],
-                ["Seconds", countdown.seconds],
-              ] as const
-            ).map(([label, value]) => (
+          <div className="grid w-full max-w-[420px] grid-cols-4 gap-2.5 md:max-w-[931px] md:gap-[30px]">
+            {countdownUnits(countdown).map(([label, value]) => (
               <div
                 key={label}
-                className="rounded-[3px] border border-white/40 bg-black/35 px-1 py-3 backdrop-blur-[2px] md:py-4"
+                className="rounded-[4px] border border-white/60 bg-black/35 px-1 py-2 backdrop-blur-[3px] md:rounded-[8px] md:border-white md:py-7"
+                style={{ fontFamily: "var(--f-body)" }}
               >
                 <p
-                  className="text-[30px] leading-none md:text-[56px]"
-                  style={{
-                    fontFamily: "var(--f-body)",
-                    color: "color-mix(in srgb, var(--c-primary) 82%, #ff2d4f)",
-                  }}
-                  aria-label={`${value} ${label}`}
+                  className="text-[26px] leading-none tracking-[0.04em] md:text-[clamp(40px,4.3vw,62px)]"
+                  style={{ color: "color-mix(in srgb, var(--c-primary) 82%, #ff2d4f)" }}
                 >
                   {label === "Days" ? value : pad(value)}
                 </p>
-                <p className="mt-2 text-[12px] uppercase tracking-[0.15em] md:text-[13px]">{label}</p>
+                <p className="mt-1 text-[clamp(8px,2.2vw,10px)] uppercase tracking-[0.12em] md:text-[clamp(13px,1.3vw,18px)] md:tracking-[0.16em]">
+                  {label}
+                </p>
               </div>
             ))}
           </div>
 
           {(hasStory || contacts.length > 0) && (
-            <div className="mt-4 flex w-full max-w-[560px] gap-2 md:gap-3">
+            <div className="mt-3 flex justify-center gap-3 text-[11px] tracking-[0.15em] md:mt-[22px] md:gap-[30px] md:text-[19px]">
               {hasStory && (
                 <button
                   type="button"
-                  onClick={() => jump("story")}
-                  className="h-11 flex-1 rounded-[2px] bg-white text-[12px] uppercase tracking-[0.2em] transition-opacity hover:opacity-85 md:text-[13px]"
-                  style={{ color: dark() }}
+                  onClick={() => scrollToId("story")}
+                  className="h-11 w-[120px] rounded-[3px] uppercase bg-[#EFE9EA] transition-opacity hover:opacity-85 md:h-[70px] md:w-[250px] md:rounded-[6px]"
+                  style={{ color: DARK }}
                 >
                   Our story
                 </button>
@@ -193,69 +221,65 @@ export default function WebsiteLayout({
               {contacts.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => jump("contact")}
-                  className="h-11 flex-1 rounded-[2px] border border-white/70 text-[12px] uppercase tracking-[0.2em] md:text-[13px] transition-colors hover:bg-white/10"
+                  onClick={() => scrollToId("contact")}
+                  className="h-11 w-[120px] rounded-[3px] uppercase border border-white/80 transition-colors hover:bg-white/10 md:h-[70px] md:w-[250px] md:rounded-[6px]"
                 >
                   Contact
                 </button>
               )}
             </div>
           )}
-
-          {filled(content.hashtag) && (
-            <p className="mt-6 text-[14px] tracking-[0.2em] opacity-80">{content.hashtag}</p>
-          )}
         </div>
       </section>
 
       {/* Welcome message */}
       {filled(content.aboutText) && (
-        <section className="mx-auto w-full max-w-[720px] px-5 pt-16 text-center md:pt-24">
+        <section className="mx-auto w-full max-w-[720px] px-6 pt-12 text-center md:pt-24">
           <Eyebrow>Welcome</Eyebrow>
-          <p className="mt-4 whitespace-pre-line text-[16px] leading-7 md:text-[18px] md:leading-8">{content.aboutText}</p>
+          <p className="mt-4 whitespace-pre-line text-[15px] leading-7 md:text-[18px] md:leading-8" style={{ ...headingFont, color: SOFT }}>
+            {content.aboutText}
+          </p>
         </section>
       )}
 
       {/* Story */}
       {hasStory && (
-        <section id="story" className="mx-auto w-full max-w-[1000px] scroll-mt-4 px-5 py-16 md:py-24">
+        <section id="story" className="mx-auto w-full max-w-[1024px] scroll-mt-4 px-6 py-12 md:py-[100px]">
           <Eyebrow>Our journey</Eyebrow>
           <SectionTitle>Our Love Story</SectionTitle>
           {filled(intro) && (
             <p
-              className="mx-auto mt-5 max-w-[640px] text-center text-[15px] leading-7 opacity-80 md:text-[16px]"
-              style={headingFont}
+              className="mx-auto mt-3 max-w-[970px] whitespace-pre-line text-center text-[14px] font-light leading-6 md:mt-6 md:text-[18px] md:leading-8"
+              style={{ ...headingFont, color: SOFT }}
             >
               {intro}
             </p>
           )}
 
-          <div className="mt-14 flex flex-col gap-14 md:gap-20">
-            {rows.map((block, i) => {
-              const photo = loveStory[i];
-              const text = storyText(block.key);
-              if (!filled(text) && !photo) return null;
+          <div className="mt-12 flex flex-col gap-16 md:mt-[100px] md:gap-[100px]">
+            {rows.map((row, i) => {
+              const photoFirst = i % 2 === 1;
               return (
                 <div
-                  key={block.key}
-                  className={`flex flex-col items-center gap-6 md:gap-16 ${
-                    i % 2 === 1 ? "md:flex-row-reverse" : "md:flex-row"
+                  key={row.key}
+                  className={`flex flex-col items-center gap-8 md:gap-[clamp(48px,9.5vw,136px)] ${
+                    photoFirst ? "md:flex-row-reverse" : "md:flex-row"
                   }`}
                 >
-                  <div className="flex-1 text-center md:text-left">
-                    <h3
-                      style={{ ...headingFont, color: dark() }}
-                      className="text-[24px] font-light md:text-[28px]"
-                    >
-                      {block.label}
+                  <div className={`w-full text-center md:flex-1 ${row.photo ? (photoFirst ? "md:text-left" : "md:text-right") : ""}`}>
+                    <h3 style={headingFont} className="text-[24px] font-light md:text-[31px]">
+                      {row.label}
                     </h3>
-                    <p className="mt-3 text-[15px] leading-7 opacity-80 md:text-[16px]" style={headingFont}>
-                      {text}
+                    <p
+                      className="mt-2 whitespace-pre-line text-[14px] font-light leading-6 md:mt-3 md:text-[15px]"
+                      style={{ ...headingFont, color: SOFT }}
+                    >
+                      {row.text}
                     </p>
                   </div>
-                  {photo && (
-                    <div className="relative aspect-[4/5] w-full max-w-[300px] shrink-0 overflow-hidden rounded-[3px] shadow-[0_12px_30px_rgba(60,16,22,0.2)]">
-                      <FillImage src={photo} alt={block.label} className="object-cover" />
+                  {row.photo && (
+                    <div className="relative aspect-[4/5] w-full max-w-[340px] shrink-0 overflow-hidden rounded-[10px] md:w-[47%] md:max-w-[458px]">
+                      <FillImage src={row.photo} alt={row.label} className="object-cover" />
                     </div>
                   )}
                 </div>
@@ -265,104 +289,82 @@ export default function WebsiteLayout({
         </section>
       )}
 
-      {/* Details */}
-      <section id="details" className="scroll-mt-4 px-5 py-16 text-white md:py-24" style={{ background: dark() }}>
-        <p className="text-center text-[12px] uppercase tracking-[0.25em] opacity-70 md:text-[13px]">Save the date</p>
-        <SectionTitle light>Wedding Details</SectionTitle>
-        <div className="mx-auto mt-10 grid max-w-[760px] grid-cols-1 gap-8 text-center md:grid-cols-3 md:gap-0 md:divide-x md:divide-white/30">
-          {[
-            ["Date", formatLongDate(content.weddingDate)],
-            ["Time", formatTime(content.ceremonyTime)],
-            ["Venue", content.venue],
-          ].map(([label, value]) => (
-            <div key={label} className="px-4">
-              <p className="text-[12px] uppercase tracking-[0.25em] opacity-70 md:text-[13px]">{label}</p>
-              <p className="mt-2 text-[16px]" style={headingFont}>
-                {value}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Details: split by upright lines, between columns on desktop and between rows on phones */}
+      {details.length > 0 && (
+        <section id="details" className="scroll-mt-4 px-5 py-16 text-white md:py-[110px]" style={{ background: DARK }}>
+          <Eyebrow light>Save the date</Eyebrow>
+          <SectionTitle light>Wedding Details</SectionTitle>
+          <dl className="mx-auto mt-12 flex max-w-[900px] flex-col items-center justify-center md:mt-14 md:flex-row">
+            {details.map((item, i) => (
+              <div key={item.label} className="flex flex-col items-center md:flex-row">
+                {i > 0 && <span aria-hidden="true" className="my-7 h-[71px] w-[2px] shrink-0 bg-white/80 md:my-0 md:h-[127px]" />}
+                <div className="max-w-[320px] px-4 text-center md:px-[58px]">
+                  <dt className="text-[12px] uppercase tracking-[0.28em]">{item.label}</dt>
+                  <dd className="mt-2 whitespace-pre-line text-[15px] leading-[1.3] md:text-[14px]">{item.value}</dd>
+                </div>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {/* Venue */}
-      <section id="venue" className="mx-auto w-full max-w-[860px] scroll-mt-4 px-5 py-16 md:py-24">
-        <Eyebrow>Find us</Eyebrow>
-        <SectionTitle>Getting There</SectionTitle>
-        <div className="relative mt-10 aspect-[696/359] w-full overflow-hidden rounded-[3px]">
-          <FillImage src={BURGUNDY_MAP_IMAGE} alt={`Map to ${content.venue}`} className="object-cover" />
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="flex h-11 items-center justify-center rounded-[2px] text-[12px] uppercase tracking-[0.2em] text-white transition-opacity md:text-[13px] hover:opacity-85"
-            style={{ background: dark() }}
-          >
-            Open map
-          </a>
-          {rideLinks.map((ride) => (
-            <a
-              key={ride.key}
-              href={ride.href}
-              target="_blank"
-              rel="noreferrer"
-              className="flex h-11 items-center justify-center rounded-[2px] text-[12px] uppercase tracking-[0.2em] transition-opacity hover:opacity-85 md:text-[13px]"
-              style={{ background: ride.bg, color: ride.fg }}
-            >
-              {ride.label}
-            </a>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={copyAddress}
-          className="mx-auto mt-6 flex items-center gap-2 text-[12px] uppercase tracking-[0.2em] transition-opacity hover:opacity-70 md:text-[13px]"
-        >
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          {copied ? "Address copied" : "Copy venue address"}
-        </button>
-      </section>
+      {filled(address) && (
+        <section id="venue" className="mx-auto w-full max-w-[1252px] scroll-mt-4 px-6 py-12 md:py-[100px]">
+          <Eyebrow>Find us</Eyebrow>
+          <SectionTitle>Getting There</SectionTitle>
+          <GoogleMap
+            address={address}
+            className="mt-7 aspect-[369/300] rounded-[4px] shadow-[0_2px_5px_rgba(0,0,0,0.25)] md:mt-[84px] md:aspect-[1204/865] md:max-h-[80vh] md:rounded-[8px]"
+          />
+          <div className="mt-5 flex flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
+            <p className="text-[15px] leading-6 md:text-[16px]">{address}</p>
+            <div className="flex shrink-0 flex-wrap justify-center gap-3 text-[14px]">
+              <CopyButton value={address} label="venue address" className="h-11 rounded-[4px] border border-current px-4">
+                Copy address
+              </CopyButton>
+              <a
+                href={mapsSearch(address)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-11 items-center gap-2 rounded-[4px] px-4 text-white transition-opacity hover:opacity-85"
+                style={{ background: DARK }}
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Open in Google Maps
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Gallery */}
       {lens.length > 0 && (
-        <section id="gallery" className="mx-auto w-full max-w-[1100px] scroll-mt-4 px-5 pb-16 md:pb-24">
+        <section id="gallery" className="mx-auto w-full max-w-[1276px] scroll-mt-4 px-6 py-12 md:py-[100px]">
           <Eyebrow>Moments</Eyebrow>
           <SectionTitle>Through Our Lens</SectionTitle>
-          {/* Photos keep their own proportions; dealing them out round-robin keeps the reading order left to right */}
-          <div className="mt-10 flex gap-3">
-            {Array.from({ length: galleryColumns }, (_, col) => (
-              <div key={col} className="flex min-w-0 flex-1 flex-col gap-3">
-                {lens
-                  .filter((_, i) => i % galleryColumns === col)
-                  .map((src) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={src.slice(-32)}
-                      src={src}
-                      alt=""
-                      loading="lazy"
-                      className="h-auto w-full rounded-[10px]"
-                    />
-                  ))}
-              </div>
-            ))}
-          </div>
+          <Lens photos={lens} />
+        </section>
+      )}
+
+      {/* Cash gift. The wishlist will sit above it. */}
+      {gift && (
+        <section className="mx-auto w-full max-w-[1104px] px-6 pb-16 pt-4 md:pb-[130px]">
+          <CashGift gift={gift} />
         </section>
       )}
 
       {/* Contact */}
       {contacts.length > 0 && (
-        <section id="contact" className="mx-auto w-full max-w-[760px] scroll-mt-4 px-5 pb-16 md:pb-24">
+        <section id="contact" className="mx-auto w-full max-w-[860px] scroll-mt-4 px-6 pb-16 pt-4 md:pb-[130px]">
           <Eyebrow>Say hello</Eyebrow>
           <SectionTitle>Contact</SectionTitle>
-          <div className="mt-8 grid gap-3 md:grid-cols-3">
+          <div className="mt-8 flex flex-col justify-center gap-3 md:flex-row">
             {contacts.map((person, i) => (
               <a
                 key={i}
                 href={`tel:${person.phone.replace(/\s/g, "")}`}
-                className="rounded-[3px] bg-white/70 p-4 text-center transition-colors hover:bg-white"
+                className="rounded-[8px] bg-white/70 p-4 text-center transition-colors hover:bg-white md:max-w-[270px] md:flex-1"
               >
                 <p className="text-[15px] font-medium">{person.name}</p>
                 <p className="mt-1 text-[14px] opacity-70">{person.phone}</p>
@@ -372,14 +374,44 @@ export default function WebsiteLayout({
         </section>
       )}
 
-      <footer className="px-5 py-10 text-center text-white" style={{ background: dark() }}>
-        <p className="text-[24px] font-light" style={headingFont}>
-          {coupleNames(content)}
+      {/* Our promise */}
+      <section
+        id="promise"
+        className="flex scroll-mt-4 flex-col text-white md:min-h-[607px] md:flex-row"
+        style={{ background: CHARCOAL }}
+      >
+        {promisePhoto && (
+          <div className="px-7 pt-2.5 md:w-[37%] md:p-0">
+            <div className="relative aspect-[383/398] md:aspect-auto md:h-full">
+              <FillImage src={promisePhoto} alt={names} className="object-cover object-[50%_20%]" />
+            </div>
+          </div>
+        )}
+        <div className="flex flex-1 items-center justify-center px-5 py-10 md:px-8">
+          <blockquote
+            className="relative px-[22px] py-6 font-light md:px-10 md:py-11"
+            style={{ ...headingFont, fontSize: fluid(18, 2.85, 41), lineHeight: 1.24 }}
+          >
+            <span aria-hidden="true" className="absolute left-0 top-0 h-[54%] w-[41%] border-l-2 border-t-2 border-white md:border-l-[3px] md:border-t-[3px]" />
+            <span aria-hidden="true" className="absolute bottom-0 right-0 h-[54%] w-[41%] border-b-2 border-r-2 border-white md:border-b-[3px] md:border-r-[3px]" />
+            {PROMISE.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </blockquote>
+        </div>
+      </section>
+
+      {/* Closing names */}
+      <footer
+        className="mt-[50px] flex min-h-[600px] flex-col items-center justify-center px-5 py-16 text-center text-white md:mt-[120px] md:min-h-[620px]"
+        style={{ background: DARK }}
+      >
+        <p className="max-w-full break-words leading-[1.25]" style={{ ...scriptFont, fontSize: "clamp(64px, 10.4vw, 150px)" }}>
+          {names}
         </p>
-        <p className="mt-2 text-[12px] uppercase tracking-[0.25em] opacity-70">
-          {formatLongDate(content.weddingDate)}
-          {filled(content.hashtag) ? `  ·  ${content.hashtag}` : ""}
-        </p>
+        {filled(content.hashtag) && <p className="mt-6 text-[14px] tracking-[0.2em] opacity-80">{content.hashtag}</p>}
       </footer>
     </main>
   );

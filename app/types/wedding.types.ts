@@ -9,7 +9,8 @@ export type TemplateLayout =
   | "garden"
   | "ceremony"
   | "marquee"
-  | "noir";
+  | "noir"
+  | "slate";
 
 /** Compulsory in every template */
 export interface CoreContent {
@@ -246,6 +247,11 @@ export interface TemplateDefinition {
   customizationSchema: CustomizationSchema;
   /** Placeholder data for previews and empty studio fields */
   mock: WeddingContent;
+  /**
+   * Samples for parts of the design couples can't fill in yet because the backend has no field for
+   * them. Shown only when browsing the template, never in the editor or on a couple's site.
+   */
+  browseOnly?: Pick<OptionalContent, "colourScheme" | "gifts" | "lists" | "stayNote" | "hotelsLink" | "rentalsLink">;
 }
 
 export type WeddingStatus = "draft" | "live";

@@ -6,6 +6,7 @@ import { goldBlack } from "./gold-black";
 import { ivoryGreen } from "./ivory-green";
 import { noir } from "./noir";
 import { redCurtain } from "./red-curtain";
+import { slateBlue } from "./slate-blue";
 import { specialDay } from "./special-day";
 import { tealBlack } from "./teal-black";
 import { whiteCeremony } from "./white-ceremony";
@@ -19,6 +20,7 @@ export const weddingTemplates: TemplateDefinition[] = [
   redCurtain,
   tealBlack,
   gardenStory,
+  slateBlue,
   whiteCeremony,
   specialDay,
   noir,
@@ -30,4 +32,3 @@ export const getTemplateById = (id: string) =>
 export const getTemplateBySlug = (slug: string) =>
   weddingTemplates.find((template) => template.slug === slug);
 
-export { BURGUNDY_MAP_IMAGE } from "./burgundy-navy";

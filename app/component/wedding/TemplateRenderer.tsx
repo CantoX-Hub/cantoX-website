@@ -13,6 +13,7 @@ import InviteLayout from "./InviteLayout";
 import MarqueeLayout from "./MarqueeLayout";
 import ModernLayout from "./ModernLayout";
 import NoirLayout from "./NoirLayout";
+import SlateLayout from "./SlateLayout";
 import { ThemeScope } from "./ThemeScope";
 import WebsiteLayout from "./WebsiteLayout";
 
@@ -25,6 +26,7 @@ const LAYOUTS = {
   ceremony: CeremonyLayout,
   marquee: MarqueeLayout,
   noir: NoirLayout,
+  slate: SlateLayout,
 };
 
 /** Studio preview, gallery preview and public site all render through this */

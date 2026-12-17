@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { coupleNames, formatLongDate, formatTime } from "@/app/lib/wedding-utils";
 import type { TemplateDefinition, ThemeValues, WeddingContent } from "@/app/types/wedding.types";
-import { filled, mapsSearch, safeUrl, scrollToId, Wishlist } from "./blocks";
+import { filled, Hanger, mapsSearch, Pin, safeUrl, scrollToId, Wishlist } from "./blocks";
 import { FillImage, headingFont } from "./ThemeScope";
 
 /** Centred header, full-width photos between sections. Sizes follow the 1440px design and scale with the screen */
@@ -54,23 +54,6 @@ function Photo({ src, alt, tall }: { src: string; alt: string; tall?: boolean })
     >
       <FillImage src={src} alt={alt} className="object-cover" />
     </div>
-  );
-}
-
-function Pin() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-[0.35em] h-[1em] w-[1em] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" />
-      <circle cx="12" cy="9.5" r="2.5" />
-    </svg>
-  );
-}
-
-function Hanger() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-[0.35em] h-[1em] w-[1em] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <path d="M12 8a2.2 2.2 0 1 1 2.2-2.2M12 8v2.2L3 17h18l-9-6.8" />
-    </svg>
   );
 }
 

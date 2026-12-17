@@ -33,6 +33,8 @@ Copy `.env.example` to `.env.local`; never commit it or print its values. `next.
 - **Read-only:** use `app/lib/wedding-access.ts` (`lockFromWedding`, `lockFromError`, `LOCK_COPY`) for expired plans and view-only access.
 - **New design:** create the file with a slug matching the backend, start its sections with `essentialsSection()`, add it to `weddingTemplates` in `index.ts`, and set `layout` to one of the `TemplateLayout` values in `wedding.types.ts` (rendered by `app/component/wedding/TemplateRenderer.tsx`), or `null` (publishing is blocked while it's `null`).
 - **Only offer fields the layout shows.** Optional fields like `ABOUT_FIELD` (welcome message) are passed to `essentialsSection()` per template, and only where that template's layout renders them.
+- **Design parts the backend can't store:** put their samples in the template's `browseOnly`. They show when someone browses the template, never in the editor or on a couple's site.
+- **Gallery photos** keep their spot through a `#photo=…` ending on the saved link. Read and write `gallery` only through `wedding-mapping.ts`, which adds and removes it.
 - **New content field:** update the type in `wedding.types.ts`, both directions in `wedding-mapping.ts`, `resolveContent` in `wedding-utils.ts`, the editor, and each layout (render nothing when empty).
 
 ## UI and copy
