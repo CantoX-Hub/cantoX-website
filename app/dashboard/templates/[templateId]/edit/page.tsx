@@ -362,11 +362,11 @@ function Studio({ template, wedding: loaded }: { template: TemplateDefinition; w
       let saved = wedding
         ? await updateWedding({
             id: wedding.id,
-            input: { ...contentToWeddingInput(content), ...slugPatch, ...style },
+            input: { ...contentToWeddingInput(content, template), ...slugPatch, ...style },
           }).unwrap()
         : await createWedding({
             templateId: template.id,
-            ...contentToWeddingInput(content, { forCreate: true }),
+            ...contentToWeddingInput(content, template, { forCreate: true }),
             ...slugPatch,
             ...style,
             ...(style.customizations ? {} : { customizations: undefined }),

@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef } from "react";
-import { ExternalLink, Menu, X } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { ceremonyDateTime, coupleNames, formatTime, hasSection, parseLocalDate } from "@/app/lib/wedding-utils";
 import type { TemplateDefinition, ThemeValues, WeddingContent } from "@/app/types/wedding.types";
-import { CashGift, CopyButton, countdownUnits, filled, fluid, GoogleMap, mapsSearch, scrollToId, useCountdown } from "./blocks";
+import { CashGift, CopyButton, countdownUnits, filled, fluid, GoogleMap, mapsSearch, MenuDialog, scrollToId, useCountdown } from "./blocks";
 import { FillImage, headingFont, HeroImage, scriptFont } from "./ThemeScope";
 
 /** Sections render only when filled in */
@@ -67,61 +66,6 @@ function SectionTitle({ children, light = false }: { children: string; light?: b
   );
 }
 
-/** Full-screen menu on phones. A native modal dialog keeps focus inside and closes on Escape. */
-function MobileMenu({ items }: { items: NavItem[] }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const go = (id: string) => {
-    ref.current?.close();
-    scrollToId(id);
-  };
-
-  return (
-    <div className="md:hidden">
-      <button
-        type="button"
-        aria-label="Open menu"
-        aria-haspopup="dialog"
-        onClick={() => ref.current?.showModal()}
-        className="flex h-11 w-11 items-center justify-center"
-      >
-        <Menu className="h-6 w-6" />
-      </button>
-      <dialog
-        ref={ref}
-        aria-label="Menu"
-        className="m-0 h-[100dvh] max-h-none w-full max-w-none overflow-y-auto bg-white p-0 text-[#0F0F0F] md:hidden"
-        style={headingFont}
-      >
-        <div className="flex items-center justify-between border-b border-[#0F0F0F] py-3 pl-5 pr-2">
-          <p className="text-[16px] font-semibold" style={headingFont}>Menu</p>
-          <button
-            type="button"
-            aria-label="Close menu"
-            onClick={() => ref.current?.close()}
-            className="flex h-11 w-11 items-center justify-center"
-          >
-            <X className="h-6 w-6" />
-          </button>
-        </div>
-        <nav aria-label="Sections" className="flex flex-col gap-1 px-5 py-5">
-          {items.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => go(item.id)}
-              className="min-h-[44px] rounded-[8px] px-2 text-left text-[16px] font-semibold"
-              // The menu button sits in the hero, so the first item is always where the guest is
-              style={i === 0 ? { background: "color-mix(in srgb, var(--c-primary) 78%, black)", color: "#fff" } : undefined}
-            >
-              {item.menuLabel ?? item.label}
-            </button>
-          ))}
-        </nav>
-      </dialog>
-    </div>
-  );
-}
-
 /** Phones repeat this rhythm: a tall photo beside two short ones, then two pairs of tall ones, then the first again */
 const PHONE_PATTERN = ["tall", "short", "short", "tall", "tall", "tall", "tall", "tall", "short", "short"] as const;
 
@@ -174,7 +118,7 @@ export default function WebsiteLayout({
   const gift = content.gifts?.find((g) => filled(g.value));
   const address = [content.venue, content.venueAddress].filter(filled).join(", ");
   // The design pairs the promise with the eighth gallery photo
-  const promisePhoto = lens[7] ?? lens[lens.length - 1] ?? loveStory.find(Boolean);
+  const promisePhoto = content.gallery?.lens?.[7] || lens[lens.length - 1] || loveStory.find(Boolean);
 
   const details = [
     { label: "Date", value: shortDate(content.weddingDate) },
@@ -230,7 +174,10 @@ export default function WebsiteLayout({
                 </button>
               ))}
           </nav>
-          <MobileMenu items={nav} />
+          <MenuDialog
+            items={nav.map((item) => ({ id: item.id, label: item.menuLabel ?? item.label }))}
+            highlight="color-mix(in srgb, var(--c-primary) 78%, black)"
+          />
         </header>
 
         <div className="relative z-10 flex flex-col items-center px-4 pt-10 text-center md:flex-1 md:justify-end md:pb-20 md:pt-16 xl:pb-[150px]">

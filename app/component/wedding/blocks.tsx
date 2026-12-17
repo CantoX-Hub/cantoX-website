@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Copy, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Menu, Star, X } from "lucide-react";
 import { URL_PATTERN } from "@/app/lib/wedding-utils";
 import type { GiftEntry, ListItem } from "@/app/types/wedding.types";
 import { FillImage, headingFont } from "./ThemeScope";
@@ -350,6 +350,78 @@ export function SiteNav({ links, className = "", style }: { links: NavLink[]; cl
         )}
       </div>
     </>
+  );
+}
+
+/** Full-screen menu on phones. A native modal dialog keeps focus inside and closes on Escape. */
+export function MenuDialog({ items, highlight }: { items: NavLink[]; highlight: string }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const go = (id: string) => {
+    ref.current?.close();
+    scrollToId(id);
+  };
+
+  return (
+    <div className="md:hidden">
+      <button
+        type="button"
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        onClick={() => ref.current?.showModal()}
+        className="flex h-11 w-11 items-center justify-center"
+      >
+        <Menu className="h-6 w-6" />
+      </button>
+      <dialog
+        ref={ref}
+        aria-label="Menu"
+        className="m-0 h-[100dvh] max-h-none w-full max-w-none overflow-y-auto bg-white p-0 text-[#0F0F0F] md:hidden"
+        style={headingFont}
+      >
+        <div className="flex items-center justify-between border-b border-[#0F0F0F] py-3 pl-5 pr-2">
+          <p className="text-[16px] font-semibold" style={headingFont}>Menu</p>
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => ref.current?.close()}
+            className="flex h-11 w-11 items-center justify-center"
+          >
+            <X className="h-6 w-6" />
+          </button>
+        </div>
+        <nav aria-label="Sections" className="flex flex-col gap-1 px-5 py-5">
+          {items.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => go(item.id)}
+              className="min-h-[44px] rounded-[8px] px-2 text-left text-[16px] font-semibold"
+              // The menu button sits at the top of the page, so the first item is always where the guest is
+              style={i === 0 ? { background: highlight, color: "#fff" } : undefined}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </dialog>
+    </div>
+  );
+}
+
+export function Pin() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-[0.35em] h-[1em] w-[1em] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </svg>
+  );
+}
+
+export function Hanger() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-[0.35em] h-[1em] w-[1em] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <path d="M12 8a2.2 2.2 0 1 1 2.2-2.2M12 8v2.2L3 17h18l-9-6.8" />
+    </svg>
   );
 }
 
